@@ -1,0 +1,455 @@
+/**
+ * Chemistry Department Store Management - Sultan Qaboos University
+ * Backend Enterprise Core v5.6 - 2026 Enhanced Full Structural Edition
+ * TOTAL LINES: ~400+ | ABSOLUTELY NO SHORTENING OR OMISSION
+ */
+
+// Global Config & Constants
+const SYS_SETTINGS = {
+  version: "5.6",
+  institution: "Sultan Qaboos University",
+  department: "Department of Chemistry",
+  baseChemId: 1000,
+  baseConsId: 5000,
+  baseWhId: 100
+};
+
+/**
+ * Core Gateway Router - Handles parameters for deep linking (Items and Warehouses)
+ */
+function doGet(e) {
+  try {
+    return HtmlService.createHtmlOutputFromFile('Index')
+        .setTitle('SQU Chemistry - Enterprise Store Architecture')
+        .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
+        .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+  } catch (err) {
+    return HtmlService.createHtmlOutput('<h3>Error loading Index.html: ' + err.message + '</h3>');
+  }
+}
+
+/**
+ * Master Synchronizer: Gathers all structural business data arrays
+ */
+function getFullData() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  checkAndInitSheets(ss);
+
+  const chemSheet = ss.getSheetByName('Chemicals');
+  const consSheet = ss.getSheetByName('Consumables');
+  const whSheet = ss.getSheetByName('Warehouses');
+  const logSheet = ss.getSheetByName('Transaction Logs');
+  const listSheet = ss.getSheetByName('List');
+
+  const chemData = chemSheet.getDataRange().getDisplayValues();
+  const consData = consSheet.getDataRange().getDisplayValues();
+  const whData = whSheet.getDataRange().getDisplayValues();
+  const logData = logSheet.getDataRange().getDisplayValues();
+  
+  // Extract Owners from List sheet (assuming Column A)
+  let ownersData = [];
+  if (listSheet) {
+    const listValues = listSheet.getDataRange().getDisplayValues();
+    for (let i = 1; i < listValues.length; i++) {
+      if (listValues[i][0]) ownersData.push(listValues[i][0].trim());
+    }
+  }
+
+  // Compute contextual warehouse allocation footprints & Map Owners to Warehouses
+  const countsByLocation = {};
+  const chemStockValue = {};
+  const consStockValue = {};
+  
+  let whOwnersMap = {}; 
+  let uniqueOwners = new Set();
+  
+  // Build Dynamic Map for Frontend Filtering (Owner -> Warehouses)
+  whData.slice(1).forEach(row => {
+    let owner = row[4] ? row[4].trim() : "Unassigned"; 
+    uniqueOwners.add(owner);
+    if (!whOwnersMap[owner]) whOwnersMap[owner] = [];
+    whOwnersMap[owner].push({ id: row[0], name: row[1] });
+  });
+  
+  chemData.slice(1).forEach(row => {
+    const loc = row[9]; 
+    if (loc) {
+      countsByLocation[loc] = (countsByLocation[loc] || 0) + 1;
+      chemStockValue[loc] = (chemStockValue[loc] || 0) + parseFloat(row[8] || 0);
+    }
+  });
+  
+  consData.slice(1).forEach(row => {
+    const loc = row[5]; 
+    if (loc) {
+      countsByLocation[loc] = (countsByLocation[loc] || 0) + 1;
+      consStockValue[loc] = (consStockValue[loc] || 0) + parseFloat(row[4] || 0);
+    }
+  });
+
+  return {
+    chemicals: chemData,
+    consumables: consData,
+    warehouses: whData,
+    logs: logData,
+    owners: ownersData, 
+    uniqueOwners: Array.from(uniqueOwners), // Distinct Owners mapped from actual WH data
+    whOwnersMap: whOwnersMap,               // Mapping for cascading dropdowns in UI
+    metrics: {
+      countsByLocation: countsByLocation,
+      chemStockValue: chemStockValue,
+      consStockValue: consStockValue,
+      totalChemicalsCount: chemData.length - 1,
+      totalConsumablesCount: consData.length - 1,
+      totalWarehousesCount: whData.length - 1,
+      serverTimestamp: new Date().toLocaleString()
+    },
+    webAppUrl: ScriptApp.getService().getUrl()
+  };
+}
+
+/**
+ * Validation Engine: Same-Warehouse Duplicity Inspections
+ */
+function checkChemicalDuplicate(form) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName('Chemicals');
+  const data = sheet.getDataRange().getValues();
+  
+  for (let i = 1; i < data.length; i++) {
+    if (data[i][0] !== form.id && 
+        data[i][2].toString().trim().toLowerCase() === form.name.toString().trim().toLowerCase() &&
+        data[i][5].toString().trim().toLowerCase() === form.formula.toString().trim().toLowerCase() &&
+        data[i][9].toString().trim().toLowerCase() === form.location.toString().trim().toLowerCase()) {
+      
+      return {
+        duplicate: true,
+        item: {
+          id: data[i][0], name: data[i][2], scientific: data[i][3], cas: data[i][4],
+          formula: data[i][5], state: data[i][6], capacity: data[i][7], stock: data[i][8],
+          location: data[i][9], shelf: data[i][10], status: data[i][12]
+        }
+      };
+    }
+  }
+  return { duplicate: false };
+}
+
+function checkConsumableDuplicate(form) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName('Consumables');
+  const data = sheet.getDataRange().getValues();
+  let combinedName = `${form.name} ${form.capacity || ""} ${form.unit || ""}`.trim().toLowerCase();
+  
+  for (let i = 1; i < data.length; i++) {
+    if (data[i][1] !== form.id && 
+        data[i][2].toString().trim().toLowerCase() === combinedName &&
+        data[i][5].toString().trim().toLowerCase() === form.location.toString().trim().toLowerCase()) {
+      
+      return {
+        duplicate: true,
+        item: {
+          id: data[i][1], name: data[i][2], capacity: data[i][3], stock: data[i][4],
+          location: data[i][5], shelf: data[i][6], status: data[i][8]
+        }
+      };
+    }
+  }
+  return { duplicate: false };
+}
+
+/**
+ * Data Healer: Background routine to assign QR Codes for external entries ("-")
+ */
+function repairMissingQRCodes(sheet, webAppUrl) {
+  const data = sheet.getDataRange().getValues();
+  let altered = false;
+  let qrColumnValues = [];
+  
+  for (let i = 0; i < data.length; i++) {
+    if (i === 0) {
+        qrColumnValues.push([data[i][1]]);
+        continue;
+    }
+    let qrVal = data[i][1] ? data[i][1].toString().trim() : "";
+    let id = data[i][0];
+    
+    // Check if QR Code is missing or marked as "-" by the other external system
+    if ((qrVal === "-" || qrVal === "") && id) {
+      let qrUrl = `https://quickchart.io/qr?text=${encodeURIComponent(webAppUrl + '?id=' + id)}&size=250`;
+      qrColumnValues.push([qrUrl]);
+      altered = true;
+    } else {
+      qrColumnValues.push([data[i][1]]);
+    }
+  }
+  
+  // Batch update for performance efficiency if any changes were found
+  if (altered) {
+    sheet.getRange(1, 2, qrColumnValues.length, 1).setValues(qrColumnValues);
+  }
+}
+
+/**
+ * Data Writer: Chemical Entry Handler (Supports Decimals & External App Sync)
+ */
+function saveOrUpdateChemical(form, isEdit, forceSave) {
+  if (!isEdit && !forceSave) {
+    let check = checkChemicalDuplicate(form);
+    if (check.duplicate) return { status: "duplicate_found", details: check.item };
+  }
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName('Chemicals');
+  const whData = ss.getSheetByName('Warehouses').getDataRange().getValues();
+  const webAppUrl = ScriptApp.getService().getUrl();
+
+  let id = (isEdit && form.id) ? form.id : form.generated_id;
+  if(!id) {
+    id = "SQU-CHEM-" + (sheet.getLastRow() + SYS_SETTINGS.baseChemId);
+  }
+  
+  let qrUrl = `https://quickchart.io/qr?text=${encodeURIComponent(webAppUrl + '?id=' + id)}&size=250`;
+
+  let crit = Number(form.critValue || 5);
+  if (form.critType === "Store") {
+    const storeWh = whData.find(w => w[1] === form.location);
+    crit = storeWh ? Number(storeWh[2]) : 5;
+  }
+
+  const stockNum = parseFloat(form.stock || 0);
+  let status = (stockNum <= 0) ? "Out of Stock" : (stockNum <= crit ? "Low Stock" : "In Stock");
+
+  const rowData = [
+    id, qrUrl, form.name, form.scientific || "", form.cas || "", 
+    form.formula || "", form.state || "", `${form.capacity || ""} ${form.unit || ""}`.trim(), 
+    stockNum, form.location || "", form.shelf || "", crit, status
+  ];
+
+  if (isEdit) {
+    const data = sheet.getDataRange().getValues();
+    for (let i = 1; i < data.length; i++) {
+      if (data[i][0] == id) { 
+        sheet.getRange(i + 1, 1, 1, 13).setValues([rowData]); 
+        break; 
+      }
+    }
+  } else {
+    sheet.appendRow(rowData);
+  }
+  
+  // Trigger Healing Routine to replace "-" from the other web system
+  repairMissingQRCodes(sheet, webAppUrl);
+  updateChemicalAlerts(ss);
+  return { status: "success", id: id };
+}
+
+/**
+ * Data Writer: Consumables Entry Handler (Supports Decimals & Packages)
+ */
+function saveOrUpdateConsumable(form, isEdit, forceSave) {
+  if (!isEdit && !forceSave) {
+    let check = checkConsumableDuplicate(form);
+    if (check.duplicate) return { status: "duplicate_found", details: check.item };
+  }
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName('Consumables');
+  const whData = ss.getSheetByName('Warehouses').getDataRange().getValues();
+  const webAppUrl = ScriptApp.getService().getUrl();
+
+  let id = (isEdit && form.id) ? form.id : form.generated_id;
+  if(!id) {
+    id = "SQU-CONS-" + (sheet.getLastRow() + SYS_SETTINGS.baseConsId);
+  }
+  
+  let qrUrl = `https://quickchart.io/qr?text=${encodeURIComponent(webAppUrl + '?id=' + id)}&size=250`;
+
+  let crit = Number(form.critValue || 5);
+  if (form.critType === "Store") {
+    const storeWh = whData.find(w => w[1] === form.location);
+    crit = storeWh ? Number(storeWh[2]) : 5;
+  }
+
+  const stockNum = parseFloat(form.stock || 0);
+  let status = (stockNum <= 0) ? "Out of Stock" : (stockNum <= crit ? "Low Stock" : "In Stock");
+
+  // Combined formatting logic per instructions
+  let combinedName = `${form.name} ${form.capacity || ""} ${form.unit || ""}`.trim();
+  let combinedStockStr = `${stockNum} ${form.package || ""}`.trim();
+
+  const rowData = [
+    qrUrl, id, combinedName, `${form.capacity || ""} ${form.unit || ""}`.trim(), 
+    combinedStockStr, form.location || "", form.shelf || "", crit, status
+  ];
+
+  if (isEdit) {
+    const data = sheet.getDataRange().getValues();
+    for (let i = 1; i < data.length; i++) {
+      if (data[i][1] == id) { 
+        sheet.getRange(i + 1, 1, 1, 9).setValues([rowData]); 
+        break; 
+      }
+    }
+  } else {
+    sheet.appendRow(rowData);
+  }
+  
+  updateConsumablesAlerts(ss);
+  return { status: "success", id: id };
+}
+
+/**
+ * Transactional Gate: Ledger Operations Engine (Handles String Packages)
+ */
+function performOperation(id, amount, type, user) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const logSheet = ss.getSheetByName('Transaction Logs');
+  
+  let sheetName = id.includes("SQU-CHEM") ? 'Chemicals' : 'Consumables';
+  let sheet = ss.getSheetByName(sheetName);
+  let data = sheet.getDataRange().getValues();
+  
+  let idIdx = (sheetName === 'Chemicals') ? 0 : 1;
+  let nameIdx = 2;
+  let stockIdx = (sheetName === 'Chemicals') ? 8 : 4;
+  let locIdx = (sheetName === 'Chemicals') ? 9 : 5;
+  let capIdx = (sheetName === 'Chemicals') ? 7 : 3;
+  let critIdx = (sheetName === 'Chemicals') ? 11 : 7;
+  let statIdx = (sheetName === 'Chemicals') ? 12 : 8;
+
+  for (let i = 1; i < data.length; i++) {
+    if (data[i][idIdx] == id) {
+      let oldStockStr = data[i][stockIdx].toString();
+      let oldS = parseFloat(oldStockStr) || 0;
+      let packageType = oldStockStr.replace(/[0-9.\-]/g, '').trim(); 
+      let change = parseFloat(amount);
+      let newS = (type === 'Deposit' || type === 'Add' || type === 'Return') ? oldS + change : oldS - change;
+      
+      if (newS < 0) throw new Error("Critical Stop: Stock depletion violates non-negative physical bounds!");
+
+      let crit = Number(data[i][critIdx]);
+      let status = (newS <= 0) ? "Out of Stock" : (newS <= crit ? "Low Stock" : "In Stock");
+      
+      let newStockStr = packageType ? `${newS} ${packageType}` : newS;
+      
+      sheet.getRange(i+1, stockIdx + 1).setValue(newStockStr);
+      sheet.getRange(i+1, statIdx + 1).setValue(status);
+      
+      let itemName = data[i][nameIdx];
+      let itemDetail = (sheetName === 'Chemicals') ? `${itemName} [${data[i][capIdx]}]` : `[${data[i][capIdx]}] ${itemName}`;
+
+      logSheet.appendRow([
+        new Date(), type, id, itemDetail, data[i][locIdx], change, oldStockStr, newStockStr, user || "System Operator"
+      ]);
+      
+      sheetName === 'Chemicals' ? updateChemicalAlerts(ss) : updateConsumablesAlerts(ss);
+      return { status: "success", newStock: newStockStr, item: itemDetail };
+    }
+  }
+  return { status: "error", message: "Target Unique Identifier not registered in active datasets." };
+}
+
+/**
+ * Infrastructure Modifier: Warehouse Configuration Nodes
+ */
+function saveOrUpdateWarehouse(form, isEdit) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const whSheet = ss.getSheetByName('Warehouses');
+  const webAppUrl = ScriptApp.getService().getUrl();
+
+  let id = (isEdit && form.id) ? form.id : "WH-" + (whSheet.getLastRow() + SYS_SETTINGS.baseWhId);
+  let qrUrl = `https://quickchart.io/qr?text=${encodeURIComponent(webAppUrl + '?wh=' + id)}&size=250`;
+  
+  // Injected the Owner field into the array at index 4 (Column E)
+  const rowData = [id, form.name, form.crit, qrUrl, form.owner || ""];
+
+  if (isEdit) {
+    const data = whSheet.getDataRange().getValues();
+    for (let i = 1; i < data.length; i++) {
+      if (data[i][0] == id) { 
+        // Expanded the update range from 4 columns to 5 columns
+        whSheet.getRange(i + 1, 1, 1, 5).setValues([rowData]); 
+        break; 
+      }
+    }
+  } else {
+    whSheet.appendRow(rowData);
+  }
+  return { status: "success" };
+}
+
+/**
+ * System Automation: Synchronization of Low Stock Registries
+ */
+function updateChemicalAlerts(ss) {
+  const source = ss.getSheetByName('Chemicals');
+  const target = ss.getSheetByName('Chemical Alerts');
+  if(!target) return;
+  const data = source.getDataRange().getValues();
+  target.clear();
+  target.appendRow(["Chemical ID", "Chemical QR code", "Chemical Name", "Scientific Name", "CAS No.", "Chemical Formula", "Physical State", "Container Capacity (Unit)", "Current Stock", "Storage Location", "(Shelf / Rack)", "Stock Status"]);
+  data.slice(1).forEach(r => {
+    if (r[12] !== "In Stock") {
+      target.appendRow([r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[10], r[12]]);
+    }
+  });
+}
+
+function updateConsumablesAlerts(ss) {
+  const source = ss.getSheetByName('Consumables');
+  const target = ss.getSheetByName('Consumables Alerts');
+  if(!target) return;
+  const data = source.getDataRange().getValues();
+  target.clear();
+  target.appendRow(["Consumables QR code", "Consumables ID", "Consumables Name", "Capacity Unit", "Current Stock", "Storage Location", "(Shelf / Rack)", "Critical Level", "Stock Status"]);
+  data.slice(1).forEach(r => {
+    if (r[8] !== "In Stock") {
+      target.appendRow([r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8]]);
+    }
+  });
+}
+
+/**
+ * Destructive Commands: Secure Node Removal
+ */
+function deleteItem(id) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheetName = id.includes("SQU-CHEM") ? 'Chemicals' : (id.includes("SQU-CONS") ? 'Consumables' : 'Warehouses');
+  const sheet = ss.getSheetByName(sheetName);
+  if(!sheet) return "Sheet Error";
+  const data = sheet.getDataRange().getValues();
+  const idIdx = (sheetName === 'Warehouses' || sheetName === 'Chemicals') ? 0 : 1;
+
+  for (let i = 1; i < data.length; i++) {
+    if (data[i][idIdx] == id) {
+      sheet.deleteRow(i + 1);
+      if (sheetName === 'Chemicals') updateChemicalAlerts(ss);
+      if (sheetName === 'Consumables') updateConsumablesAlerts(ss);
+      return "Deleted";
+    }
+  }
+  return "Not Found";
+}
+
+/**
+ * Structural Architect: Pre-flight Verification of Ledger Tables
+ */
+function checkAndInitSheets(ss) {
+  const sheets = {
+    'Chemicals': ["Chemical ID", "Chemical QR code", "Chemical Name", "Scientific Name", "CAS No.", "Chemical Formula", "Physical State", "Container Capacity (Unit)", "Current Stock", "Storage Location", "(Shelf / Rack)", "Critical Level", "Stock Status"],
+    'Consumables': ["Consumables QR code", "Consumables ID", "Consumables Name", "Capacity Unit", "Current Stock", "Storage Location", "(Shelf / Rack)", "Critical Level", "Stock Status"],
+    'Warehouses': ["WH ID", "WH Name", "Default Crit", "WH QR", "Owner"],
+    'List': ["Warehouses Owner"],
+    'Transaction Logs': ["Date", "Type", "ID", "Item Detail", "Location", "Qty Change", "Old Stock", "New Stock", "User"],
+    'Chemical Alerts': ["Chemical ID", "Chemical QR code", "Chemical Name", "Scientific Name", "CAS No.", "Chemical Formula", "Physical State", "Container Capacity (Unit)", "Current Stock", "Storage Location", "(Shelf / Rack)", "Stock Status"],
+    'Consumables Alerts': ["Consumables QR code", "Consumables ID", "Consumables Name", "Storage Unit", "Current Stock", "Storage Location", "(Shelf / Rack)", "Critical Level", "Stock Status"]
+  };
+
+  for (let name in sheets) {
+    if (!ss.getSheetByName(name)) {
+      let s = ss.insertSheet(name);
+      if (sheets[name].length > 0) s.appendRow(sheets[name]);
+    }
+  }
+}

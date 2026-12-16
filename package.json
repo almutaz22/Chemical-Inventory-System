@@ -1,0 +1,26 @@
+{
+  "name": "squ-chemistry-store",
+  "version": "5.7.0",
+  "description": "Sultan Qaboos University - Department of Chemistry Store Management System",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "build": "node build.js",
+    "validate": "node validate.js"
+  },
+  "keywords": [
+    "squ",
+    "chemistry",
+    "inventory",
+    "store-management",
+    "google-apps-script",
+    "local-server"
+  ],
+  "author": "Department of Chemistry - Sultan Qaboos University",
+  "license": "ISC",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.19.2"
+  }
+}

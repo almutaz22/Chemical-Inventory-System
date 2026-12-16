@@ -1,0 +1,2301 @@
+<!DOCTYPE html> 
+<html lang="en" dir="ltr"> 
+<head> 
+<meta charset="UTF-8"> 
+<meta name="viewport" content="width=device-width, initial-scale=1.0"> 
+<title>SQU Chemistry Department - Advanced Enterprise Store Architecture</title> 
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"> 
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"> 
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/> 
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script> 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script> 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script> 
+<style> 
+:root { 
+--squ-blue: #003366; 
+--squ-gold: #c5a059; 
+--sidebar-bg: #1a252f; 
+--card-radius: 16px; 
+--transition-speed: 0.25s; 
+} 
+body { 
+background: #f4f7f9; 
+font-size: 0.9rem; 
+font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; 
+overflow-x: hidden; 
+color: #333; 
+} 
+.sidebar { 
+width: 270px; 
+position: fixed; 
+height: 100vh; 
+background: var(--sidebar-bg); 
+color: white; 
+z-index: 1000; 
+transition: var(--transition-speed); 
+left: 0; 
+box-shadow: 4px 0 15px rgba(0,0,0,0.1); 
+} 
+.main { 
+margin-left: 270px; 
+padding: 30px; 
+transition: var(--transition-speed); 
+min-height: 100vh; 
+} 
+.nav-link { 
+color: #bdc3c7; 
+padding: 14px 22px; 
+cursor: pointer; 
+display: flex; 
+align-items: center; 
+text-decoration: none; 
+border-left: 5px solid transparent; 
+transition: all var(--transition-speed); 
+font-weight: 500; 
+} 
+.nav-link i { width: 25px; font-size: 1.1rem; } 
+.nav-link:hover, .nav-link.active { 
+background: #2c3e50; 
+color: white; 
+border-left-color: var(--squ-gold); 
+} 
+.sidebar-header { 
+padding: 25px 20px; 
+text-align: center; 
+border-bottom: 1px solid #2c3e50; 
+background: #141c24; 
+} 
+@media (max-width: 991.98px) { 
+.sidebar { width: 60px; overflow: hidden; } 
+.sidebar .sidebar-header h5, .sidebar .sidebar-header small, .sidebar .nav-link span { display: none; } 
+.main { margin-left: 60px; padding: 15px; } 
+.nav-link { justify-content: center; padding: 15px 0; border-left: none; border-bottom: 3px solid transparent; } 
+.nav-link.active { border-bottom-color: var(--squ-gold); } 
+.float-container { bottom: 15px; right: 15px; gap: 8px; } 
+.btn-float { width: 48px; height: 48px; font-size: 18px; } 
+} 
+.float-container { position: fixed; bottom: 35px; right: 35px; display: flex; flex-direction: column; gap: 14px; z-index: 2000; } 
+.btn-float { width: 58px; height: 58px; border-radius: 50%; box-shadow: 0 10px 25px rgba(0,0,0,0.25); border: none; display: flex; align-items: center; justify-content: center; font-size: 22px; transition: all var(--transition-speed); color: white; cursor: pointer; } 
+.btn-float:hover { transform: scale(1.12) translateY(-3px); filter: brightness(1.1); } 
+.bg-refresh { background: #5c6bc0; } .bg-chem { background: #007bff; } .bg-cons { background: #fd7e14; } .bg-wh { background: #198754; } .bg-excel { background: #2e7d32; } .bg-screenshot { background: #8e24aa; } 
+
+.stat-card { border: none; border-radius: var(--card-radius); box-shadow: 0 6px 18px rgba(0,0,0,0.04); transition: transform var(--transition-speed); background: white; } 
+.stat-card:hover { transform: translateY(-4px); } 
+.qr-box { width: 65px; height: 65px; border: 1px solid #e0e0e0; padding: 3px; background: #fff; cursor: pointer; border-radius: 10px; transition: transform 0.2s; } 
+.qr-box:hover { transform: scale(1.1); box-shadow: 0 4px 10px rgba(0,0,0,0.1); } 
+.table-container { background: white; border-radius: var(--card-radius); padding: 25px; box-shadow: 0 4px 20px rgba(0,0,0,0.03); } 
+.qr-center-card { background: white; border-radius: 14px; padding: 18px; text-align: center; border: 1px solid #e3e6f0; box-shadow: 0 5px 15px rgba(0,0,0,0.04); position: relative; overflow: hidden; transition: all 0.3s; } 
+.qr-center-card:hover { transform: translateY(-5px); box-shadow: 0 10px 25px rgba(0,0,0,0.08); } 
+.qr-center-card img { width: 145px; height: 145px; margin-bottom: 12px; border: 1px solid #f1f3f9; padding: 5px; background: #fff; } 
+.qr-badge-type { position: absolute; top: 12px; right: 12px; font-size: 0.65rem; padding: 4px 10px; border-radius: 20px; font-weight: 700; text-transform: uppercase; } 
+.result-badge-card { background: white; border-radius: 14px; border-top: 5px solid var(--squ-blue); box-shadow: 0 8px 24px rgba(0,0,0,0.06); padding: 20px; } 
+.exclusion-zone { background: #fff; border: 1px solid #ced4da; padding: 12px; border-radius: 8px; max-height: 140px; overflow-y: auto; box-shadow: inset 0 2px 4px rgba(0,0,0,0.02); } 
+.exclusion-zone .form-check { margin-bottom: 6px; } 
+.exclusion-zone .form-check-label { cursor: pointer; } 
+.local-search-wrapper { position: relative; width: 100%; } 
+.local-search-wrapper i { position: absolute; left: 15px; top: 14px; color: #a0aec0; } 
+.local-search-wrapper input { padding-left: 42px; height: 45px; border-radius: 10px; } 
+</style> 
+</head> 
+<body> 
+
+<div class="sidebar"> 
+<div class="sidebar-header"> 
+<h5 class="m-0 fw-bold" style="color: var(--squ-gold); letter-spacing: 0.5px;">SQU ARCHITECTURE</h5> 
+<small style="color: #a0aec0; font-size: 0.75rem;">Chemical Store Ecosystem v5.7</small> 
+</div> 
+<div class="mt-4"> 
+<a class="nav-link active" id="link-dashboard" onclick="nav('dashboard', this)"><i class="fa fa-chart-pie"></i> <span>Command Dashboard</span></a> 
+<a class="nav-link" id="link-chemicals" onclick="nav('chemicals', this)"><i class="fa fa-flask"></i> <span>Chemicals Inventory</span></a> 
+<a class="nav-link" id="link-consumables" onclick="nav('consumables', this)"><i class="fa fa-box-open"></i> <span>Consumables Inventory</span></a> 
+<a class="nav-link" id="link-operations" onclick="nav('operations', this)"><i class="fa fa-exchange-alt"></i> <span>Store Gate Operations</span></a> 
+<a class="nav-link" id="link-alerts" onclick="nav('alerts', this)"><i class="fa fa-exclamation-triangle"></i> <span>Alerts Center</span></a> 
+<a class="nav-link" id="link-warehouses" onclick="nav('warehouses', this)"><i class="fa fa-warehouse"></i> <span>Warehouses Matrix</span></a> 
+<a class="nav-link" id="link-logs" onclick="nav('logs', this)"><i class="fa fa-history"></i> <span>Ledger Transaction History</span></a> 
+<a class="nav-link" id="link-qr_center" onclick="nav('qr_center', this)"><i class="fa fa-qrcode"></i> <span>QR Badge Storage</span></a> 
+</div> 
+</div> 
+
+<div class="main" id="app"> 
+<div class="text-center" style="margin-top: 20vh;"> 
+<div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status"></div> 
+<h5 class="mt-4 fw-bold text-dark">SQU Infrastructure Gateway Connecting...</h5> 
+<p class="text-muted">Fetching and indexing cryptographic ledgers and warehouse clusters.</p> 
+</div> 
+</div> 
+
+<div class="float-container"> 
+<button class="btn-float bg-refresh" onclick="forceSync()" title="Synchronize Cloud Matrix Rows"><i class="fa fa-sync-alt"></i></button> 
+<button class="btn-float bg-screenshot" onclick="takeScreenshot()" title="Capture High-Res Application Instance"><i class="fa fa-camera"></i></button> 
+<button class="btn-float bg-excel" onclick="exportFilteredOrActiveTable()" title="Extract Screen/Filtered Data View (.xlsx)"><i class="fa fa-file-excel"></i></button> 
+<button class="btn-float bg-wh" onclick="openWhModal()" title="Provision New Warehouse Node"><i class="fa fa-warehouse"></i></button> 
+<button class="btn-float bg-cons" onclick="openConsModal()" title="Inject New Consumable Asset Profile"><i class="fa fa-box"></i></button> 
+<button class="btn-float bg-chem" onclick="openChemModal()" title="Inject New Chemical Asset Profile"><i class="fa fa-plus"></i></button> 
+</div> 
+
+<div class="modal fade" id="whModal" tabindex="-1"> 
+<div class="modal-dialog"> 
+<div class="modal-content border-0 shadow-lg" style="border-radius:12px;"> 
+<div class="modal-header bg-dark text-white"> 
+<h5 class="modal-title fw-bold"><i class="fa fa-warehouse me-2 text-warning"></i>Warehouse Node Provisioning</h5> 
+</div> 
+<div class="modal-body p-4"> 
+<form id="whForm"> 
+<input type="hidden" id="wh-f-id"> 
+<div class="mb-3"> 
+<label class="form-label fw-bold">System Generated Identifier</label> 
+<input id="wh-f-id-disp" class="form-control bg-light fw-bold" disabled> 
+</div> 
+<div class="mb-3"> 
+<label class="form-label fw-bold">Warehouse Facility Title*</label> 
+<input id="wh-f-name" class="form-control" placeholder="e.g., Analytical Lab Alpha" required> 
+</div> 
+<div class="mb-3"> 
+<label class="form-label fw-bold">Critical Threshold Baseline Limit*</label> 
+<input id="wh-f-crit" type="number" step="any" class="form-control" value="10" required> 
+</div> 
+<div class="mb-3"> 
+<label class="form-label fw-bold">Facility Owner / Supervisor*</label> 
+<select id="wh-f-owner" class="form-select" required></select> 
+</div>
+</form> 
+</div> 
+<div class="modal-footer bg-light"> 
+<button class="btn btn-secondary px-3" data-bs-dismiss="modal">Dismiss</button> 
+<button class="btn btn-success px-4" onclick="handleWhSave()">Commit Spatial Node</button> 
+</div> 
+</div> 
+</div> 
+</div> 
+
+<div class="modal fade" id="chemModal" tabindex="-1"> 
+<div class="modal-dialog modal-lg"> 
+<div class="modal-content border-0 shadow-lg" style="border-radius:14px;"> 
+<div class="modal-header bg-primary text-white"> 
+<h5 class="modal-title fw-bold"><i class="fa fa-flask me-2 text-white"></i>Chemical Property Allocation Sheet</h5> 
+</div> 
+<div class="modal-body p-4"> 
+<form id="chemForm" class="row g-3"> 
+<input type="hidden" name="id" id="f-id"> 
+<div class="col-md-12"> 
+<label class="form-label fw-bold text-primary">Pre-allocated Unique Asset ID (Read-Only)</label> 
+<input name="generated_id" id="f-generated-id" class="form-control bg-light fw-bold text-primary" readonly> 
+</div> 
+<div class="col-md-6"> 
+<label class="form-label fw-bold">Common Chemical Title Name*</label> 
+<input name="name" id="f-name" class="form-control" placeholder="e.g., Ethanol" required> 
+</div> 
+<div class="col-md-6"> 
+<label class="form-label fw-bold">Scientific IUPAC Nomenclature</label> 
+<input name="scientific" id="f-scientific" class="form-control" placeholder="e.g., Hydroxyethane"> 
+</div> 
+<div class="col-md-6"> 
+<label class="form-label fw-bold">CAS Registry Number</label> 
+<input name="cas" id="f-cas" class="form-control" placeholder="e.g., 64-17-5"> 
+</div> 
+<div class="col-md-6"> 
+<label class="form-label fw-bold">Empirical Chemical Formula Structure</label> 
+<input name="formula" id="f-formula" class="form-control" placeholder="e.g., C2H5OH"> 
+</div> 
+<div class="col-md-4"> 
+<label class="form-label fw-bold">Physical Phase State</label> 
+<select name="state" id="f-state" class="form-select"> 
+<option>Liquid</option><option>Powder</option><option>Gas</option><option>Solid</option> 
+</select> 
+</div> 
+<div class="col-md-4"> 
+<label class="form-label fw-bold">Container Unit Capacity</label> 
+<input name="capacity" id="f-capacity" type="number" step="any" class="form-control" placeholder="Value"> 
+</div> 
+<div class="col-md-4"> 
+<label class="form-label fw-bold">Metric System Unit</label> 
+<select name="unit" id="f-unit" class="form-select"> 
+<option>ml</option><option>L</option><option>g</option><option>kg</option><option>Vials</option> 
+</select> 
+</div> 
+<div class="col-md-6"> 
+<label class="form-label fw-bold">Target Structural Warehouse Node</label> 
+<select name="location" id="f-loc" class="form-select"></select> 
+</div> 
+<div class="col-md-6"> 
+<label class="form-label fw-bold">Shelf / Rack Positioning Index</label> 
+<input name="shelf" id="f-shelf" class="form-control" placeholder="e.g., Shelf B4-Row 2"> 
+</div> 
+<div class="col-md-6"> 
+<label class="form-label fw-bold">Initial Quantised Stock Input*</label> 
+<input name="stock" id="f-stock" type="number" step="any" class="form-control" placeholder="0" required> 
+</div> 
+<div class="col-md-6"> 
+<label class="form-label fw-bold">Critical Level Strategy Mode</label> 
+<select name="critType" id="f-critType" class="form-select" onchange="toggleCritVal('chem')"> 
+<option value="Store">Inherit Warehouse Base Default Metric</option> 
+<option value="Custom">Establish Custom Boundary Constraint</option> 
+</select> 
+</div> 
+<div class="col-md-12 d-none" id="chem-custom-crit-wrapper"> 
+<label class="form-label fw-bold text-danger">Custom Boundary Threshold Level Quantity</label> 
+<input name="critValue" id="f-critValue" type="number" step="any" class="form-control" value="5"> 
+</div> 
+</form> 
+</div> 
+<div class="modal-footer bg-light"> 
+<button class="btn btn-secondary" data-bs-dismiss="modal">Abort Mapping</button> 
+<button class="btn btn-primary px-4" onclick="handleChemSave(false)">Evaluate & Save Node</button> 
+</div> 
+</div> 
+</div> 
+</div> 
+
+<div class="modal fade" id="consModal" tabindex="-1"> 
+<div class="modal-dialog modal-lg"> 
+<div class="modal-content border-0 shadow-lg" style="border-radius:14px;"> 
+<div class="modal-header bg-warning text-dark"> 
+<h5 class="modal-title fw-bold"><i class="fa fa-box me-2"></i>Consumables Data Entry Sheet</h5> 
+</div> 
+<div class="modal-body p-4"> 
+<form id="consForm" class="row g-3"> 
+<input type="hidden" name="id" id="c-id"> 
+<div class="col-md-12"> 
+<label class="form-label fw-bold text-warning">Pre-allocated Unique Asset ID (Read-Only)</label> 
+<input name="generated_id" id="c-generated-id" class="form-control bg-light fw-bold text-warning" readonly> 
+</div> 
+<div class="col-md-12"> 
+<label class="form-label fw-bold">Consumable General Title Description*</label> 
+<input name="name" id="c-name" class="form-control" placeholder="e.g., Borosilicate Glass Pipette" required> 
+</div> 
+<div class="col-md-6"> 
+<label class="form-label fw-bold">Capacity / Packaging Density Value</label> 
+<input name="capacity" id="c-capacity" type="number" step="any" class="form-control" placeholder="e.g., 50"> 
+</div> 
+<div class="col-md-6"> 
+<label class="form-label fw-bold">Unit Choice*</label> 
+<select name="unit" id="c-unit" class="form-select"> 
+<option>mg</option><option>g</option><option>kg</option> 
+<option>mL</option><option>L</option> 
+<option>micro</option><option>microliter</option><option>microgram</option> 
+<option>N/A</option> 
+</select> 
+</div> 
+<div class="col-md-6"> 
+<label class="form-label fw-bold">Current Physical Stock Count*</label> 
+<input name="stock" id="c-stock" type="number" step="any" class="form-control" placeholder="0" required> 
+</div> 
+<div class="col-md-6"> 
+<label class="form-label fw-bold">Storage Package*</label> 
+<select name="package" id="c-package" class="form-select"> 
+<option>PCS</option><option>BOX</option><option>ROLLS</option><option>SITE</option> 
+</select> 
+</div> 
+<div class="col-md-6"> 
+<label class="form-label fw-bold">Assigned Target Storage Warehouse</label> 
+<select name="location" id="c-loc" class="form-select"></select> 
+</div> 
+<div class="col-md-6"> 
+<label class="form-label fw-bold">Shelf / Drawer Storage Matrix Allocation</label> 
+<input name="shelf" id="c-shelf" class="form-control" placeholder="e.g., Cabinet 2-Drawer A"> 
+</div> 
+<div class="col-md-6"> 
+<label class="form-label fw-bold">Critical Level Strategy Mode</label> 
+<select name="critType" id="c-critType" class="form-select" onchange="toggleCritVal('cons')"> 
+<option value="Store">Inherit Warehouse Base Default Metric</option> 
+<option value="Custom">Establish Custom Boundary Constraint</option> 
+</select> 
+</div> 
+<div class="col-md-12 d-none" id="cons-custom-crit-wrapper"> 
+<label class="form-label fw-bold text-danger">Custom Boundary Threshold Level Quantity</label> 
+<input name="critValue" id="c-critValue" type="number" step="any" class="form-control" value="5"> 
+</div> 
+</form> 
+</div> 
+<div class="modal-footer bg-light"> 
+<button class="btn btn-secondary" data-bs-dismiss="modal">Dismiss Sheet</button> 
+<button class="btn btn-warning px-4 text-dark" onclick="handleConsSave(false)">Commit Asset Entry</button> 
+</div> 
+</div> 
+</div> 
+</div> 
+
+<div class="modal fade" id="whDetailsModal" tabindex="-1"> 
+<div class="modal-dialog modal-xl"> 
+<div class="modal-content border-0 shadow-lg" style="border-radius:14px;"> 
+<div class="modal-header bg-dark text-white"> 
+<h5 class="modal-title fw-bold" id="wh-details-title"><i class="fa fa-warehouse text-warning me-2"></i>Warehouse Content Matrix Viewer</h5> 
+<button class="btn-close btn-close-white" data-bs-dismiss="modal"></button> 
+</div> 
+<div class="modal-body p-4"> 
+<div class="local-search-wrapper mb-3"> 
+<i class="fa fa-search"></i> 
+<input type="text" class="form-control border shadow-sm" id="wh-modal-search" placeholder="Search across all asset entities allocated to this facility..." oninput="filterWhModalTable()"> 
+</div> 
+<div class="table-responsive"> 
+<table class="table table-striped table-hover align-middle small"> 
+<thead class="table-dark"> 
+<tr><th>Asset Cluster</th><th>Identifier Code</th><th>Common Name</th><th>Specification Metric</th><th>Current Stock Balance</th><th>Shelf/Rack Location</th><th>Status</th></tr> 
+</thead> 
+<tbody id="wh-modal-tbody"></tbody> 
+</table> 
+</div> 
+</div> 
+</div> 
+</div> 
+</div> 
+
+<script> 
+let gData = { chemicals: [], consumables: [], warehouses: [], logs: [], metrics: {}, owners: [] }; 
+let currentActiveTab = 'dashboard'; 
+const queryParams = <?!= JSON.stringify(query) ?>; 
+
+window.onload = () => initSystemPipeline(); 
+
+function initSystemPipeline() { 
+google.script.run.withSuccessHandler(payload => { 
+gData = payload; 
+if(!gData.owners) gData.owners = []; // Fallback in case backend doesn't send it yet
+if (queryParams.id) { 
+nav('operations', document.getElementById('link-operations')); 
+executeDirectQrScan(queryParams.id); 
+} else if (queryParams.wh) { 
+nav('warehouses', document.getElementById('link-warehouses')); 
+triggerWhQrDeepDiscovery(queryParams.wh); 
+} else { 
+const activeLink = document.getElementById(`link-${currentActiveTab}`); 
+nav(currentActiveTab, activeLink); 
+} 
+}).getFullData(); 
+} 
+
+function forceSync() { 
+Swal.fire({ title: 'Re-indexing Cloud Datasets...', allowOutsideClick: false, didOpen: () => Swal.showLoading() }); 
+google.script.run.withSuccessHandler(payload => { 
+gData = payload; 
+if(!gData.owners) gData.owners = [];
+Swal.close(); 
+nav(currentActiveTab, document.getElementById(`link-${currentActiveTab}`)); 
+Swal.fire('Matrix Synced', 'Google Sheets memory tables completely synchronized.', 'success'); 
+}).getFullData(); 
+} 
+
+function nav(viewId, anchorElement) { 
+currentActiveTab = viewId; 
+document.querySelectorAll('.nav-link').forEach(link => link.classList.remove('active')); 
+if(anchorElement) anchorElement.classList.add('active'); 
+const displayViewport = document.getElementById('app'); 
+switch(viewId) { 
+case 'dashboard': renderDashboardView(displayViewport); break; 
+case 'chemicals': renderChemicalsView(displayViewport); break; 
+case 'consumables': renderConsumablesView(displayViewport); break; 
+case 'operations': renderOperationsView(displayViewport); break; 
+case 'alerts': renderAlertsView(displayViewport); break; 
+case 'warehouses': renderWarehousesView(displayViewport); break; 
+case 'logs': renderLogsView(displayViewport); break; 
+case 'qr_center': renderQrCenterView(displayViewport); break; 
+} 
+} 
+
+function toggleCritVal(type) { 
+const val = document.getElementById(type === 'chem' ? 'f-critType' : 'c-critType').value; 
+const wrapper = document.getElementById(type === 'chem' ? 'chem-custom-crit-wrapper' : 'cons-custom-crit-wrapper'); 
+val === 'Custom' ? wrapper.classList.remove('d-none') : wrapper.classList.add('d-none'); 
+} 
+
+// ========================================== 
+// VIEW: DASHBOARD COMMAND OVERVIEW 
+// ========================================== 
+function renderDashboardView(container) { 
+container.innerHTML = ` 
+<div class="animate__animated animate__fadeIn"> 
+<div class="d-flex justify-content-between align-items-center mb-4"> 
+<div> 
+<h3 class="m-0 fw-bold text-dark">SQU Central Command Hub</h3> 
+<small class="text-muted">Real-time telemetry and infrastructure oversight status matrix.</small> 
+</div> 
+<span class="badge bg-dark p-2">Server Sync: ${gData.metrics.serverTimestamp || 'N/A'}</span> 
+</div> 
+<div class="row g-3 mb-4"> 
+<div class="col-md-4"> 
+<div class="stat-card card p-4 border-start border-primary border-5"> 
+<div class="d-flex align-items-center justify-content-between"> 
+<div><h6 class="text-muted fw-bold small uppercase">Chemical Profiles</h6><h2 class="fw-bold m-0 text-dark">${gData.metrics.totalChemicalsCount}</h2></div> 
+<div class="p-3 bg-light rounded-circle text-primary"><i class="fa fa-flask fa-2x"></i></div> 
+</div> 
+</div> 
+</div> 
+<div class="col-md-4"> 
+<div class="stat-card card p-4 border-start border-warning border-5"> 
+<div class="d-flex align-items-center justify-content-between"> 
+<div><h6 class="text-muted fw-bold small uppercase">Consumable Nodes</h6><h2 class="fw-bold m-0 text-dark">${gData.metrics.totalConsumablesCount}</h2></div> 
+<div class="p-3 bg-light rounded-circle text-warning"><i class="fa fa-box-open fa-2x"></i></div> 
+</div> 
+</div> 
+</div> 
+<div class="col-md-4"> 
+<div class="stat-card card p-4 border-start border-success border-5"> 
+<div class="d-flex align-items-center justify-content-between"> 
+<div><h6 class="text-muted fw-bold small uppercase">Active Storehouses</h6><h2 class="fw-bold m-0 text-dark">${gData.metrics.totalWarehousesCount}</h2></div> 
+<div class="p-3 bg-light rounded-circle text-success"><i class="fa fa-warehouse fa-2x"></i></div> 
+</div> 
+</div> 
+</div> 
+</div> 
+
+<div class="card p-4 border-0 shadow-sm mb-4" style="border-radius:12px;"> 
+<h5 class="fw-bold text-dark mb-3"><i class="fa fa-search text-primary me-2"></i>Global Deep Search Identification Engine</h5> 
+<input type="text" class="form-control form-control-lg bg-light border" id="dash-search" placeholder="Type Chemical Name, IUPAC, CAS Registry, ID, Storage Location..." oninput="triggerUniversalSearch(this.value)"> 
+<div id="dash-search-results" class="row g-3 mt-2"></div> 
+</div> 
+</div>`; 
+} 
+
+function triggerUniversalSearch(val) { 
+const box = document.getElementById('dash-search-results'); box.innerHTML = ""; 
+let q = val.toLowerCase().trim(); if(!q) return; 
+
+gData.chemicals.slice(1).forEach(r => { 
+if(r[0].toLowerCase().includes(q) || r[2].toLowerCase().includes(q) || r[4].toLowerCase().includes(q) || r[5].toLowerCase().includes(q) || r[9].toLowerCase().includes(q)) { 
+box.innerHTML += ` 
+<div class="col-md-6 animate__animated animate__fadeIn"> 
+<div class="result-badge-card card border-primary border-top-5"> 
+<div class="d-flex justify-content-between"> 
+<div><span class="badge bg-primary mb-2">Chemical Record</span><h5 class="fw-bold m-0">${r[2]}</h5></div> 
+<img src="${r[1]}" style="width:70px; height:70px; border-radius:5px;"> 
+</div> 
+<div class="row g-2 mt-2 small text-muted"> 
+<div class="col-6"><strong>ID:</strong> ${r[0]}</div><div class="col-6"><strong>Formula:</strong> ${r[5]}</div> 
+<div class="col-6"><strong>Location:</strong> ${r[9]}</div><div class="col-6"><strong>Stock Level:</strong> <span class="badge bg-dark">${r[8]}</span></div> 
+</div> 
+</div> 
+</div>`; 
+} 
+}); 
+
+gData.consumables.slice(1).forEach(r => { 
+if(r[1].toLowerCase().includes(q) || r[2].toLowerCase().includes(q) || r[5].toLowerCase().includes(q)) { 
+box.innerHTML += ` 
+<div class="col-md-6 animate__animated animate__fadeIn"> 
+<div class="result-badge-card card border-warning border-top-5"> 
+<div class="d-flex justify-content-between"> 
+<div><span class="badge bg-warning text-dark mb-2">Consumable Profile</span><h5 class="fw-bold m-0">${r[2]}</h5></div> 
+<img src="${r[0]}" style="width:70px; height:70px; border-radius:5px;"> 
+</div> 
+<div class="row g-2 mt-2 small text-muted"> 
+<div class="col-6"><strong>ID:</strong> ${r[1]}</div><div class="col-6"><strong>Unit Specification:</strong> ${r[3]}</div> 
+<div class="col-6"><strong>Location:</strong> ${r[5]}</div><div class="col-6"><strong>Stock Qty:</strong> <span class="badge bg-dark">${r[4]}</span></div> 
+</div> 
+</div> 
+</div>`; 
+} 
+}); 
+} 
+
+// ========================================== 
+// VIEW: CHEMICALS INVENTORY 
+// ========================================== 
+function renderChemicalsView(container) { 
+container.innerHTML = ` 
+<div class="table-container animate__animated animate__fadeIn"> 
+<div class="d-flex justify-content-between align-items-center mb-3"> 
+<h4 class="fw-bold text-dark m-0">Chemical Reagents Physical Matrix Log</h4> 
+<span class="badge bg-primary">${gData.chemicals.length-1} Records Maintained</span> 
+</div> 
+<div class="row g-3 mb-4 bg-light p-3 rounded border align-items-center"> 
+<div class="col-md-4"> 
+<label class="form-label small fw-bold">Local Data Search</label> 
+<div class="local-search-wrapper mb-0"> 
+<i class="fa fa-search"></i> 
+<input type="text" class="form-control border shadow-sm" id="chem-filter-input" placeholder="Query Matrix by any column..." oninput="localTableQueryEngine('chem')"> 
+</div> 
+</div> 
+<div class="col-md-4"> 
+<label class="form-label small fw-bold">Warehouse Filtering Mode</label> 
+<select id="chem-wh-mode" class="form-select border shadow-sm h-100" style="height: 45px;" onchange="toggleChemExclusionBlock()"> 
+<option value="ALL">Include All Network Warehouses</option> 
+<option value="EXCLUDE_MULTIPLE">Exclude Multiple Warehouses...</option> 
+</select> 
+</div> 
+<div class="col-md-4 d-none" id="chem-exclusion-wrapper"> 
+<label class="form-label small fw-bold text-danger">Check Warehouses to Exclude</label> 
+<div class="exclusion-zone" style="max-height: 80px;"> 
+${gData.warehouses.slice(1).map(w => ` 
+<div class="form-check form-check-inline"> 
+<input class="form-check-input chem-wh-chk" type="checkbox" value="${w[1]}" id="chk-chem-${w[0]}" onchange="localTableQueryEngine('chem')"> 
+<label class="form-check-label small" for="chk-chem-${w[0]}">${w[1]}</label> 
+</div>`).join('')} 
+</div> 
+</div> 
+</div> 
+
+<div class="table-responsive"> 
+<table class="table table-striped table-hover align-middle small" id="table-chem-node"> 
+<thead class="table-dark"> 
+<tr> 
+<th>Operations</th><th>QR Trigger</th><th>Asset ID</th><th>Common Name</th> 
+<th>Scientific Name</th><th>CAS No.</th><th>Formula</th><th>State</th> 
+<th>Capacity Specs</th><th>Stock Level</th><th>Warehouse Facility</th> 
+<th>Shelf Allocation</th><th>Crit Threshold</th><th>Status</th> 
+</tr> 
+</thead> 
+<tbody id="chem-table-rows">${buildChemicalRowsHtml(gData.chemicals.slice(1))}</tbody> 
+</table> 
+</div> 
+</div>`; 
+} 
+
+function buildChemicalRowsHtml(records) { 
+return records.map(r => ` 
+<tr class="chem-data-tr"> 
+<td> 
+<div class="btn-group btn-group-sm"> 
+<button class="btn btn-outline-primary" onclick="editChemRow('${r[0]}')" title="Edit Matrix Parameters"><i class="fa fa-edit"></i></button> 
+<button class="btn btn-outline-danger" onclick="triggerNodeExcision('${r[0]}')" title="Purge Record"><i class="fa fa-trash"></i></button> 
+</div> 
+</td> 
+<td><img src="${r[1]}" class="qr-box" onclick="routeToOperationDirectly('${r[0]}')"></td> 
+<td><strong class="text-primary">${r[0]}</strong></td> 
+<td><strong>${r[2]}</strong></td><td>${r[3]}</td><td>${r[4]}</td><td><code class="text-dark fw-bold">${r[5]}</code></td> 
+<td>${r[6]}</td><td>${r[7]}</td> 
+<td><span class="badge bg-dark px-2 py-1">${r[8]}</span></td> 
+<td><span class="badge bg-light text-dark border">${r[9]}</span></td><td>${r[10]}</td><td>${r[11]}</td> 
+<td><span class="badge ${r[12] === 'In Stock' ? 'bg-success' : 'bg-danger'}">${r[12]}</span></td> 
+</tr>`).join(''); 
+} 
+
+// ========================================== 
+// VIEW: CONSUMABLES INVENTORY 
+// ========================================== 
+function renderConsumablesView(container) { 
+container.innerHTML = ` 
+<div class="table-container animate__animated animate__fadeIn"> 
+<div class="d-flex justify-content-between align-items-center mb-3"> 
+<h4 class="fw-bold text-dark m-0">Consumables Supply Log Sheet</h4> 
+<span class="badge bg-warning text-dark">${gData.consumables.length-1} Items Tracked</span> 
+</div> 
+<div class="row g-3 mb-4 bg-light p-3 rounded border align-items-center"> 
+<div class="col-md-4"> 
+<label class="form-label small fw-bold">Local Data Search</label> 
+<div class="local-search-wrapper mb-0"> 
+<i class="fa fa-search"></i> 
+<input type="text" class="form-control border shadow-sm" id="cons-filter-input" placeholder="Query Consumables by any criteria..." oninput="localTableQueryEngine('cons')"> 
+</div> 
+</div> 
+<div class="col-md-4"> 
+<label class="form-label small fw-bold">Warehouse Filtering Mode</label> 
+<select id="cons-wh-mode" class="form-select border shadow-sm h-100" style="height: 45px;" onchange="toggleConsExclusionBlock()"> 
+<option value="ALL">Include All Network Warehouses</option> 
+<option value="EXCLUDE_MULTIPLE">Exclude Multiple Warehouses...</option> 
+</select> 
+</div> 
+<div class="col-md-4 d-none" id="cons-exclusion-wrapper"> 
+<label class="form-label small fw-bold text-danger">Check Warehouses to Exclude</label> 
+<div class="exclusion-zone" style="max-height: 80px;"> 
+${gData.warehouses.slice(1).map(w => ` 
+<div class="form-check form-check-inline"> 
+<input class="form-check-input cons-wh-chk" type="checkbox" value="${w[1]}" id="chk-cons-${w[0]}" onchange="localTableQueryEngine('cons')"> 
+<label class="form-check-label small" for="chk-cons-${w[0]}">${w[1]}</label> 
+</div>`).join('')} 
+</div> 
+</div> 
+</div> 
+
+<div class="table-responsive"> 
+<table class="table table-striped table-hover align-middle small" id="table-cons-node"> 
+<thead class="table-dark"> 
+<tr> 
+<th>Operations</th><th>QR Trigger</th><th>Unique ID</th><th>Combined Item Details</th> 
+<th>Capacity Unit</th><th>Current Stock & Package</th><th>Target Warehouse</th> 
+<th>Shelf / Cabinet Location</th><th>Crit Baseline</th><th>Status Check</th> 
+</tr> 
+</thead> 
+<tbody id="cons-table-rows">${buildConsumablesRowsHtml(gData.consumables.slice(1))}</tbody> 
+</table> 
+</div> 
+</div>`; 
+} 
+
+function buildConsumablesRowsHtml(records) { 
+return records.map(r => ` 
+<tr class="cons-data-tr"> 
+<td> 
+<div class="btn-group btn-group-sm"> 
+<button class="btn btn-outline-primary" onclick="editConsRow('${r[1]}')"><i class="fa fa-edit"></i></button> 
+<button class="btn btn-outline-danger" onclick="triggerNodeExcision('${r[1]}')"><i class="fa fa-trash"></i></button> 
+</div> 
+</td> 
+<td><img src="${r[0]}" class="qr-box" onclick="routeToOperationDirectly('${r[1]}')"></td> 
+<td><strong class="text-warning">${r[1]}</strong></td> 
+<td><strong>${r[2]}</strong></td><td>${r[3]}</td> 
+<td><span class="badge bg-dark px-2 py-1">${r[4]}</span></td> 
+<td><span class="badge bg-light text-dark border">${r[5]}</span></td><td>${r[6]}</td><td>${r[7]}</td> 
+<td><span class="badge ${r[8] === 'In Stock' ? 'bg-success' : 'bg-danger'}">${r[8]}</span></td> 
+</tr>`).join(''); 
+} 
+
+function toggleChemExclusionBlock() { 
+const mode = document.getElementById('chem-wh-mode').value; 
+const wrapper = document.getElementById('chem-exclusion-wrapper'); 
+mode === 'EXCLUDE_MULTIPLE' ? wrapper.classList.remove('d-none') : wrapper.classList.add('d-none'); 
+localTableQueryEngine('chem'); 
+} 
+
+function toggleConsExclusionBlock() { 
+const mode = document.getElementById('cons-wh-mode').value; 
+const wrapper = document.getElementById('cons-exclusion-wrapper'); 
+mode === 'EXCLUDE_MULTIPLE' ? wrapper.classList.remove('d-none') : wrapper.classList.add('d-none'); 
+localTableQueryEngine('cons'); 
+} 
+
+function localTableQueryEngine(type) { 
+let inputId = type === 'chem' ? 'chem-filter-input' : 'cons-filter-input'; 
+let tbodyId = type === 'chem' ? 'chem-table-rows' : 'cons-table-rows'; 
+let modeId = type === 'chem' ? 'chem-wh-mode' : 'cons-wh-mode'; 
+let chkClass = type === 'chem' ? '.chem-wh-chk:checked' : '.cons-wh-chk:checked'; 
+let locIdx = type === 'chem' ? 10 : 6; 
+let q = document.getElementById(inputId).value.toLowerCase().trim(); 
+let mode = document.getElementById(modeId).value; 
+let excludedStores = []; 
+if(mode === 'EXCLUDE_MULTIPLE') { 
+document.querySelectorAll(chkClass).forEach(cb => excludedStores.push(cb.value)); 
+} 
+let rows = document.querySelectorAll(`#${tbodyId} tr`); 
+rows.forEach(r => { 
+let textMatch = r.innerText.toLowerCase().includes(q); 
+let whMatch = true; 
+if(mode === 'EXCLUDE_MULTIPLE') { 
+let tdWh = r.querySelectorAll('td')[locIdx]; 
+if(tdWh && excludedStores.includes(tdWh.innerText.trim())) { 
+whMatch = false; 
+} 
+} 
+(textMatch && whMatch) ? r.classList.remove('d-none') : r.classList.add('d-none'); 
+}); 
+} 
+
+// ========================================== 
+// VIEW: OPERATION GATEWAY 
+// ========================================== 
+function renderOperationsView(container) { 
+container.innerHTML = ` 
+<div class="card p-4 border-0 shadow-sm animate__animated animate__fadeIn" style="max-width: 650px; margin: 40px auto; border-radius:16px;"> 
+<h4 class="fw-bold text-dark mb-3 text-center"><i class="fa fa-exchange-alt text-primary me-2"></i>Automated Ledger Gate</h4> 
+<p class="text-center text-muted small">Scan a barcode/QR item node or inject an asset sequence string below.</p> 
+<hr> 
+<div class="mb-4"> 
+<label class="form-label fw-bold">Scan / Ingest Unique Identification Token</label> 
+<div class="input-group"> 
+<span class="input-group-text bg-light"><i class="fa fa-qrcode"></i></span> 
+<input type="text" id="op-search-token" class="form-control form-control-lg" placeholder="SQU-CHEM-XXXX or SQU-CONS-XXXX"> 
+<button class="btn btn-dark px-4" onclick="executeDirectQrScan(document.getElementById('op-search-token').value)">Query State</button> 
+</div> 
+</div> 
+<div id="op-response-panel" class="d-none mt-3"></div> 
+</div>`; 
+} 
+
+function routeToOperationDirectly(assetId) { 
+nav('operations', document.getElementById('link-operations')); 
+setTimeout(() => { 
+document.getElementById('op-search-token').value = assetId; 
+executeDirectQrScan(assetId); 
+}, 150); 
+} 
+
+function executeDirectQrScan(id) { 
+const outputPanel = document.getElementById('op-response-panel'); 
+let searchId = id.toUpperCase().trim(); if(!searchId) return; 
+
+let isChem = searchId.includes("CHEM"); 
+let match = null; 
+
+if(isChem) match = gData.chemicals.slice(1).find(x => x[0] === searchId); 
+else match = gData.consumables.slice(1).find(x => x[1] === searchId); 
+
+if(!match) { 
+outputPanel.classList.remove('d-none'); 
+outputPanel.innerHTML = `<div class="alert alert-danger fw-bold"><i class="fa fa-ban me-2"></i>Token Error: Node sequence completely unregistered.</div>`; 
+return; 
+} 
+
+outputPanel.classList.remove('d-none'); 
+let realId = isChem ? match[0] : match[1]; 
+let name = match[2]; 
+let currentStock = isChem ? match[8] : match[4]; 
+let facility = isChem ? match[9] : match[5]; 
+
+outputPanel.innerHTML = ` 
+<div class="p-3 bg-light rounded border mb-3 small animate__animated animate__fadeIn"> 
+<div class="row"> 
+<div class="col-8"> 
+<h6><strong>Matched:</strong> ${name}</h6> 
+<p class="m-0 text-muted">Tracking Token Sequence: <b>${realId}</b></p> 
+<p class="m-0 text-muted">Current Inventory Balance Location: <b>${facility}</b></p> 
+</div> 
+<div class="col-4 text-end"> 
+<span class="small d-block text-muted">Current Quantity</span> 
+<h3 class="fw-bold text-dark m-0">${currentStock}</h3> 
+</div> 
+</div> 
+</div> 
+<div class="mb-4"> 
+<label class="form-label fw-bold">Delta Operational Quantity Change</label> 
+<input type="number" step="any" id="op-delta" class="form-control form-control-lg" value="1" min="0.001"> 
+</div> 
+<div class="row g-3"> 
+<div class="col-6"> 
+<button class="btn btn-danger btn-lg w-100 py-3" onclick="commitLedgerTx('${realId}', 'Withdraw')"><i class="fa fa-minus-circle me-2"></i>De-stock / Issue</button> 
+</div> 
+<div class="col-6"> 
+<button class="btn btn-success btn-lg w-100 py-3" onclick="commitLedgerTx('${realId}', 'Deposit')"><i class="fa fa-plus-circle me-2"></i>Re-stock / Supply</button> 
+</div> 
+</div>`; 
+} 
+
+function commitLedgerTx(id, direction) { 
+const delta = document.getElementById('op-delta').value; 
+if(!delta || Number(delta) <= 0) return Swal.fire('Validation Error', 'Quantity delta constraint must be > 0', 'error'); 
+
+Swal.fire({ title: 'Committing Structural State Ledger...', allowOutsideClick: false, didOpen: () => Swal.showLoading() }); 
+google.script.run.withSuccessHandler(res => { 
+Swal.close(); 
+if(res.status === 'success') { 
+Swal.fire('State Synchronized', `Successfully committed transaction to global ledger.`, 'success'); 
+initSystemPipeline(); 
+} else { 
+Swal.fire('Operation Blocked', res.message, 'error'); 
+} 
+}).performOperation(id, delta, direction, "System Administrator"); 
+} 
+
+// ========================================== 
+// VIEW: ALERTS CENTER 
+// ========================================== 
+function renderAlertsView(container) { 
+container.innerHTML = ` 
+<div class="table-container animate__animated animate__fadeIn"> 
+<div class="d-flex justify-content-between align-items-center mb-3"> 
+<h4 class="fw-bold text-danger m-0"><i class="fa fa-exclamation-triangle me-2"></i>Critical Boundary Alerts Center</h4> 
+<span class="badge bg-danger">Low Stock Protocol Active</span> 
+</div> 
+<div class="row g-3 mb-4 bg-light p-3 rounded border"> 
+<div class="col-md-4"> 
+<label class="form-label small fw-bold">Table Scope View Type</label> 
+<select id="alerts-type-scope" class="form-select" onchange="filterAlertsEngine()"> 
+<option value="BOTH">Display Both Inventory Datasets</option> 
+<option value="CHEM">Isolate Chemical Reagents Only</option> 
+<option value="CONS">Isolate Consumable Materials Only</option> 
+</select> 
+</div> 
+<div class="col-md-4"> 
+<label class="form-label small fw-bold">Warehouse Filtering Mode</label> 
+<select id="alerts-wh-mode" class="form-select" onchange="toggleExclusionBlock()"> 
+<option value="ALL">Include All Network Warehouses</option> 
+<option value="EXCLUDE_MULTIPLE">Exclude Multiple Warehouses...</option> 
+</select> 
+</div> 
+<div class="col-md-4 d-none" id="alerts-exclusion-wrapper"> 
+<label class="form-label small fw-bold text-danger">Check Warehouses to Exclude</label> 
+<div class="exclusion-zone" id="alerts-checkbox-pool"> 
+${gData.warehouses.slice(1).map(w => ` 
+<div class="form-check"> 
+<input class="form-check-input alert-wh-chk" type="checkbox" value="${w[1]}" id="chk-alert-${w[0]}" onchange="filterAlertsEngine()"> 
+<label class="form-check-label small" for="chk-alert-${w[0]}">${w[1]}</label> 
+</div>`).join('')} 
+</div> 
+</div> 
+</div> 
+
+<div id="wrapper-alert-chem" class="mb-5"> 
+<h5 class="fw-bold text-primary mb-3"><i class="fa fa-flask me-2"></i>Chemical Depletions Boundary Logs</h5> 
+<div class="table-responsive"> 
+<table class="table table-sm table-hover align-middle small" id="alert-chem-table-node"> 
+<thead class="table-dark"> 
+<tr><th>ID</th><th>Chemical Name</th><th>Formula</th><th>Warehouse Location</th><th>Shelf / Row</th><th>Stock Level</th><th>Current Status</th></tr> 
+</thead> 
+<tbody id="alert-chem-tbody"></tbody> 
+</table> 
+</div> 
+</div> 
+
+<div id="wrapper-alert-cons"> 
+<h5 class="fw-bold text-dark mb-3"><i class="fa fa-box me-2"></i>Consumables Shortage Incident Log</h5> 
+<div class="table-responsive"> 
+<table class="table table-sm table-hover align-middle small" id="alert-cons-table-node"> 
+<thead class="table-dark"> 
+<tr><th>ID</th><th>Consumable Item</th><th>Unit Spec</th><th>Warehouse Location</th><th>Shelf / Row</th><th>Stock Qty</th><th>Current Status</th></tr> 
+</thead> 
+<tbody id="alert-cons-tbody"></tbody> 
+</table> 
+</div> 
+</div> 
+</div>`; 
+filterAlertsEngine(); 
+} 
+
+function toggleExclusionBlock() { 
+const mode = document.getElementById('alerts-wh-mode').value; 
+const wrapper = document.getElementById('alerts-exclusion-wrapper'); 
+mode === 'EXCLUDE_MULTIPLE' ? wrapper.classList.remove('d-none') : wrapper.classList.add('d-none'); 
+filterAlertsEngine(); 
+} 
+
+function filterAlertsEngine() { 
+const scope = document.getElementById('alerts-type-scope').value; 
+const whMode = document.getElementById('alerts-wh-mode').value; 
+let excludedStores = []; 
+if(whMode === 'EXCLUDE_MULTIPLE') { 
+document.querySelectorAll('.alert-wh-chk:checked').forEach(cb => excludedStores.push(cb.value)); 
+} 
+
+const chemWrapper = document.getElementById('wrapper-alert-chem'); 
+const consWrapper = document.getElementById('wrapper-alert-cons'); 
+const chemTbody = document.getElementById('alert-chem-tbody'); 
+const consTbody = document.getElementById('alert-cons-tbody'); 
+
+chemTbody.innerHTML = ""; consTbody.innerHTML = ""; 
+
+scope === 'CONS' ? chemWrapper.classList.add('d-none') : chemWrapper.classList.remove('d-none'); 
+scope === 'CHEM' ? consWrapper.classList.add('d-none') : consWrapper.classList.remove('d-none'); 
+
+gData.chemicals.slice(1).forEach(r => { 
+if(r[12] !== "In Stock" && !excludedStores.includes(r[9])) { 
+chemTbody.innerHTML += ` 
+<tr class="table-warning alert-chem-tr"> 
+<td><strong>${r[0]}</strong></td><td><b>${r[2]}</b></td><td><code>${r[5]}</code></td> 
+<td>${r[9]}</td><td>${r[10]}</td><td><span class="badge bg-dark">${r[8]}</span></td> 
+<td><span class="badge bg-danger">${r[12]}</span></td> 
+</tr>`; 
+} 
+}); 
+if(!chemTbody.innerHTML) chemTbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted">No chemical stock alert violations detected inside active scope.</td></tr>`; 
+
+gData.consumables.slice(1).forEach(r => { 
+if(r[8] !== "In Stock" && !excludedStores.includes(r[5])) { 
+consTbody.innerHTML += ` 
+<tr class="table-danger alert-cons-tr"> 
+<td><strong>${r[1]}</strong></td><td><b>${r[2]}</b></td><td>${r[3]}</td> 
+<td>${r[5]}</td><td>${r[6]}</td><td><span class="badge bg-dark">${r[4]}</span></td> 
+<td><span class="badge bg-danger">${r[8]}</span></td> 
+</tr>`; 
+} 
+}); 
+if(!consTbody.innerHTML) consTbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted">No consumable supply alerts active inside current spatial parameters.</td></tr>`; 
+} 
+
+// ========================================== 
+// VIEW: WAREHOUSES MATRIX 
+// ========================================== 
+function renderWarehousesView(container) { 
+let grids = gData.warehouses.slice(1).map((w, index) => { 
+let allocationCount = gData.metrics.countsByLocation[w[1]] || 0; 
+let ownerName = w[4] || 'Unassigned';
+return ` 
+<div class="col-md-4 mb-4" id="wh-card-wrapper-${index}"> 
+<div class="card stat-card shadow-sm border-0 h-100 bg-white"> 
+<div class="card-body p-4 text-center"> 
+<div class="d-flex justify-content-between align-items-center mb-3"> 
+<span class="badge bg-dark text-white fw-bold">${w[0]}</span> 
+<div class="btn-group btn-group-sm"> 
+<button class="btn btn-outline-warning" onclick="editWarehouseNode('${w[0]}')" title="Edit Node"><i class="fa fa-edit"></i></button> 
+<button class="btn btn-outline-danger" onclick="triggerNodeExcision('${w[0]}')" title="Delete Node"><i class="fa fa-trash"></i></button> 
+<button class="btn btn-outline-success" onclick="downloadSingleWarehouseCard(${index}, '${w[0]}')" title="Download Card"><i class="fa fa-download"></i></button> 
+</div> 
+</div> 
+<h5 class="fw-bold text-dark mb-1">${w[1]}</h5> 
+<div class="mb-2"><span class="badge bg-secondary text-light"><i class="fa fa-user-tie me-1"></i>Owner: ${ownerName}</span></div>
+<p class="text-muted small">Config Base Critical Line: <b>${w[2]} units</b></p> 
+<hr> 
+<div class="my-3"><img src="${w[3]}" crossorigin="anonymous" style="width:110px; height:110px; border-radius:8px; cursor:pointer;" onclick="triggerWhQrDeepDiscovery('${w[0]}')" title="Click QR to deep inspect contents"></div> 
+<div class="p-2 bg-light rounded text-primary fw-bold small"><i class="fa fa-link me-2"></i>Footprint Map: ${allocationCount} Active Rows</div> 
+</div> 
+</div> 
+</div>`; 
+}).join(''); 
+
+container.innerHTML = ` 
+<div class="animate__animated animate__fadeIn"> 
+<h4 class="fw-bold text-dark mb-4">SQU Spatial Warehouse Cluster Network</h4> 
+<div class="row">${grids}</div> 
+</div>`; 
+} 
+
+function downloadSingleWarehouseCard(index, whId) { 
+html2canvas(document.getElementById(`wh-card-wrapper-${index}`), { backgroundColor: '#ffffff', scale: 2, useCORS: true, allowTaint: true }).then(canvas => { 
+const link = document.createElement('a'); 
+link.href = canvas.toDataURL("image/png"); 
+link.download = `SQU_WAREHOUSE_CARD_[${whId}].png`; 
+link.click(); 
+}); 
+} 
+
+let activeWhContentData = []; 
+function triggerWhQrDeepDiscovery(whTokenOrName) { 
+const matchedWh = gData.warehouses.slice(1).find(w => w[0] === whTokenOrName || w[1].toLowerCase() === whTokenOrName.toLowerCase()); 
+if(!matchedWh) return; 
+
+const titleBox = document.getElementById('wh-details-title'); 
+titleBox.innerHTML = `<i class="fa fa-warehouse text-warning me-2"></i>Content Registry Explorer: ${matchedWh[1]}`; 
+
+activeWhContentData = []; 
+gData.chemicals.slice(1).forEach(r => { 
+if(r[9] === matchedWh[1]) { 
+activeWhContentData.push({ type: 'Chemical', id: r[0], name: r[2], specs: r[7], stock: r[8], shelf: r[10], status: r[12] }); 
+} 
+}); 
+gData.consumables.slice(1).forEach(r => { 
+if(r[5] === matchedWh[1]) { 
+activeWhContentData.push({ type: 'Consumable', id: r[1], name: r[2], specs: r[3], stock: r[4], shelf: r[6], status: r[8] }); 
+} 
+}); 
+
+renderWhModalTableBody(activeWhContentData); 
+document.getElementById('wh-modal-search').value = ""; 
+new bootstrap.Modal(document.getElementById('whDetailsModal')).show(); 
+} 
+
+<!DOCTYPE html> 
+<html lang="en" dir="ltr"> 
+<head> 
+<meta charset="UTF-8"> 
+<meta name="viewport" content="width=device-width, initial-scale=1.0"> 
+<title>SQU Chemistry Department - Advanced Enterprise Store Architecture</title> 
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"> 
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"> 
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/> 
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script> 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script> 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script> 
+<style> 
+:root { 
+--squ-blue: #003366; 
+--squ-gold: #c5a059; 
+--sidebar-bg: #1a252f; 
+--card-radius: 16px; 
+--transition-speed: 0.25s; 
+} 
+body { 
+background: #f4f7f9; 
+font-size: 0.9rem; 
+font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; 
+overflow-x: hidden; 
+color: #333; 
+} 
+.sidebar { 
+width: 270px; 
+position: fixed; 
+height: 100vh; 
+background: var(--sidebar-bg); 
+color: white; 
+z-index: 1000; 
+transition: var(--transition-speed); 
+left: 0; 
+box-shadow: 4px 0 15px rgba(0,0,0,0.1); 
+} 
+.main { 
+margin-left: 270px; 
+padding: 30px; 
+transition: var(--transition-speed); 
+min-height: 100vh; 
+} 
+.nav-link { 
+color: #bdc3c7; 
+padding: 14px 22px; 
+cursor: pointer; 
+display: flex; 
+align-items: center; 
+text-decoration: none; 
+border-left: 5px solid transparent; 
+transition: all var(--transition-speed); 
+font-weight: 500; 
+} 
+.nav-link i { width: 25px; font-size: 1.1rem; } 
+.nav-link:hover, .nav-link.active { 
+background: #2c3e50; 
+color: white; 
+border-left-color: var(--squ-gold); 
+} 
+.sidebar-header { 
+padding: 25px 20px; 
+text-align: center; 
+border-bottom: 1px solid #2c3e50; 
+background: #141c24; 
+} 
+@media (max-width: 991.98px) { 
+.sidebar { width: 60px; overflow: hidden; } 
+.sidebar .sidebar-header h5, .sidebar .sidebar-header small, .sidebar .nav-link span { display: none; } 
+.main { margin-left: 60px; padding: 15px; } 
+.nav-link { justify-content: center; padding: 15px 0; border-left: none; border-bottom: 3px solid transparent; } 
+.nav-link.active { border-bottom-color: var(--squ-gold); } 
+.float-container { bottom: 15px; right: 15px; gap: 8px; } 
+.btn-float { width: 48px; height: 48px; font-size: 18px; } 
+} 
+.float-container { position: fixed; bottom: 35px; right: 35px; display: flex; flex-direction: column; gap: 14px; z-index: 2000; } 
+.btn-float { width: 58px; height: 58px; border-radius: 50%; box-shadow: 0 10px 25px rgba(0,0,0,0.25); border: none; display: flex; align-items: center; justify-content: center; font-size: 22px; transition: all var(--transition-speed); color: white; cursor: pointer; } 
+.btn-float:hover { transform: scale(1.12) translateY(-3px); filter: brightness(1.1); } 
+.bg-refresh { background: #5c6bc0; } .bg-chem { background: #007bff; } .bg-cons { background: #fd7e14; } .bg-wh { background: #198754; } .bg-excel { background: #2e7d32; } .bg-screenshot { background: #8e24aa; } 
+
+.stat-card { border: none; border-radius: var(--card-radius); box-shadow: 0 6px 18px rgba(0,0,0,0.04); transition: transform var(--transition-speed); background: white; } 
+.stat-card:hover { transform: translateY(-4px); } 
+.qr-box { width: 65px; height: 65px; border: 1px solid #e0e0e0; padding: 3px; background: #fff; cursor: pointer; border-radius: 10px; transition: transform 0.2s; } 
+.qr-box:hover { transform: scale(1.1); box-shadow: 0 4px 10px rgba(0,0,0,0.1); } 
+.table-container { background: white; border-radius: var(--card-radius); padding: 25px; box-shadow: 0 4px 20px rgba(0,0,0,0.03); } 
+.qr-center-card { background: white; border-radius: 14px; padding: 18px; text-align: center; border: 1px solid #e3e6f0; box-shadow: 0 5px 15px rgba(0,0,0,0.04); position: relative; overflow: hidden; transition: all 0.3s; } 
+.qr-center-card:hover { transform: translateY(-5px); box-shadow: 0 10px 25px rgba(0,0,0,0.08); } 
+.qr-center-card img { width: 145px; height: 145px; margin-bottom: 12px; border: 1px solid #f1f3f9; padding: 5px; background: #fff; } 
+.qr-badge-type { position: absolute; top: 12px; right: 12px; font-size: 0.65rem; padding: 4px 10px; border-radius: 20px; font-weight: 700; text-transform: uppercase; } 
+.result-badge-card { background: white; border-radius: 14px; border-top: 5px solid var(--squ-blue); box-shadow: 0 8px 24px rgba(0,0,0,0.06); padding: 20px; } 
+.exclusion-zone { background: #fff; border: 1px solid #ced4da; padding: 12px; border-radius: 8px; max-height: 140px; overflow-y: auto; box-shadow: inset 0 2px 4px rgba(0,0,0,0.02); } 
+.exclusion-zone .form-check { margin-bottom: 6px; } 
+.exclusion-zone .form-check-label { cursor: pointer; } 
+.local-search-wrapper { position: relative; width: 100%; } 
+.local-search-wrapper i { position: absolute; left: 15px; top: 14px; color: #a0aec0; } 
+.local-search-wrapper input { padding-left: 42px; height: 45px; border-radius: 10px; } 
+</style> 
+</head> 
+<body> 
+
+<div class="sidebar"> 
+<div class="sidebar-header"> 
+<h5 class="m-0 fw-bold" style="color: var(--squ-gold); letter-spacing: 0.5px;">SQU ARCHITECTURE</h5> 
+<small style="color: #a0aec0; font-size: 0.75rem;">Chemical Store Ecosystem v5.7</small> 
+</div> 
+<div class="mt-4"> 
+<a class="nav-link active" id="link-dashboard" onclick="nav('dashboard', this)"><i class="fa fa-chart-pie"></i> <span>Command Dashboard</span></a> 
+<a class="nav-link" id="link-chemicals" onclick="nav('chemicals', this)"><i class="fa fa-flask"></i> <span>Chemicals Inventory</span></a> 
+<a class="nav-link" id="link-consumables" onclick="nav('consumables', this)"><i class="fa fa-box-open"></i> <span>Consumables Inventory</span></a> 
+<a class="nav-link" id="link-operations" onclick="nav('operations', this)"><i class="fa fa-exchange-alt"></i> <span>Store Gate Operations</span></a> 
+<a class="nav-link" id="link-alerts" onclick="nav('alerts', this)"><i class="fa fa-exclamation-triangle"></i> <span>Alerts Center</span></a> 
+<a class="nav-link" id="link-warehouses" onclick="nav('warehouses', this)"><i class="fa fa-warehouse"></i> <span>Warehouses Matrix</span></a> 
+<a class="nav-link" id="link-logs" onclick="nav('logs', this)"><i class="fa fa-history"></i> <span>Ledger Transaction History</span></a> 
+<a class="nav-link" id="link-qr_center" onclick="nav('qr_center', this)"><i class="fa fa-qrcode"></i> <span>QR Badge Storage</span></a> 
+</div> 
+</div> 
+
+<div class="main" id="app"> 
+<div class="text-center" style="margin-top: 20vh;"> 
+<div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status"></div> 
+<h5 class="mt-4 fw-bold text-dark">SQU Infrastructure Gateway Connecting...</h5> 
+<p class="text-muted">Fetching and indexing cryptographic ledgers and warehouse clusters.</p> 
+</div> 
+</div> 
+
+<div class="float-container"> 
+<button class="btn-float bg-refresh" onclick="forceSync()" title="Synchronize Cloud Matrix Rows"><i class="fa fa-sync-alt"></i></button> 
+<button class="btn-float bg-screenshot" onclick="takeScreenshot()" title="Capture High-Res Application Instance"><i class="fa fa-camera"></i></button> 
+<button class="btn-float bg-excel" onclick="exportFilteredOrActiveTable()" title="Extract Screen/Filtered Data View (.xlsx)"><i class="fa fa-file-excel"></i></button> 
+<button class="btn-float bg-wh" onclick="openWhModal()" title="Provision New Warehouse Node"><i class="fa fa-warehouse"></i></button> 
+<button class="btn-float bg-cons" onclick="openConsModal()" title="Inject New Consumable Asset Profile"><i class="fa fa-box"></i></button> 
+<button class="btn-float bg-chem" onclick="openChemModal()" title="Inject New Chemical Asset Profile"><i class="fa fa-plus"></i></button> 
+</div> 
+
+<div class="modal fade" id="whModal" tabindex="-1"> 
+<div class="modal-dialog"> 
+<div class="modal-content border-0 shadow-lg" style="border-radius:12px;"> 
+<div class="modal-header bg-dark text-white"> 
+<h5 class="modal-title fw-bold"><i class="fa fa-warehouse me-2 text-warning"></i>Warehouse Node Provisioning</h5> 
+</div> 
+<div class="modal-body p-4"> 
+<form id="whForm"> 
+<input type="hidden" id="wh-f-id"> 
+<div class="mb-3"> 
+<label class="form-label fw-bold">System Generated Identifier</label> 
+<input id="wh-f-id-disp" class="form-control bg-light fw-bold" disabled> 
+</div> 
+<div class="mb-3"> 
+<label class="form-label fw-bold">Warehouse Facility Title*</label> 
+<input id="wh-f-name" class="form-control" placeholder="e.g., Analytical Lab Alpha" required> 
+</div> 
+<div class="mb-3"> 
+<label class="form-label fw-bold">Critical Threshold Baseline Limit*</label> 
+<input id="wh-f-crit" type="number" step="any" class="form-control" value="10" required> 
+</div> 
+<div class="mb-3"> 
+<label class="form-label fw-bold">Facility Owner / Supervisor*</label> 
+<select id="wh-f-owner" class="form-select" required></select> 
+</div>
+</form> 
+</div> 
+<div class="modal-footer bg-light"> 
+<button class="btn btn-secondary px-3" data-bs-dismiss="modal">Dismiss</button> 
+<button class="btn btn-success px-4" onclick="handleWhSave()">Commit Spatial Node</button> 
+</div> 
+</div> 
+</div> 
+</div> 
+
+<div class="modal fade" id="chemModal" tabindex="-1"> 
+<div class="modal-dialog modal-lg"> 
+<div class="modal-content border-0 shadow-lg" style="border-radius:14px;"> 
+<div class="modal-header bg-primary text-white"> 
+<h5 class="modal-title fw-bold"><i class="fa fa-flask me-2 text-white"></i>Chemical Property Allocation Sheet</h5> 
+</div> 
+<div class="modal-body p-4"> 
+<form id="chemForm" class="row g-3"> 
+<input type="hidden" name="id" id="f-id"> 
+<div class="col-md-12"> 
+<label class="form-label fw-bold text-primary">Pre-allocated Unique Asset ID (Read-Only)</label> 
+<input name="generated_id" id="f-generated-id" class="form-control bg-light fw-bold text-primary" readonly> 
+</div> 
+<div class="col-md-6"> 
+<label class="form-label fw-bold">Common Chemical Title Name*</label> 
+<input name="name" id="f-name" class="form-control" placeholder="e.g., Ethanol" required> 
+</div> 
+<div class="col-md-6"> 
+<label class="form-label fw-bold">Scientific IUPAC Nomenclature</label> 
+<input name="scientific" id="f-scientific" class="form-control" placeholder="e.g., Hydroxyethane"> 
+</div> 
+<div class="col-md-6"> 
+<label class="form-label fw-bold">CAS Registry Number</label> 
+<input name="cas" id="f-cas" class="form-control" placeholder="e.g., 64-17-5"> 
+</div> 
+<div class="col-md-6"> 
+<label class="form-label fw-bold">Empirical Chemical Formula Structure</label> 
+<input name="formula" id="f-formula" class="form-control" placeholder="e.g., C2H5OH"> 
+</div> 
+<div class="col-md-4"> 
+<label class="form-label fw-bold">Physical Phase State</label> 
+<select name="state" id="f-state" class="form-select"> 
+<option>Liquid</option><option>Powder</option><option>Gas</option><option>Solid</option> 
+</select> 
+</div> 
+<div class="col-md-4"> 
+<label class="form-label fw-bold">Container Unit Capacity</label> 
+<input name="capacity" id="f-capacity" type="number" step="any" class="form-control" placeholder="Value"> 
+</div> 
+<div class="col-md-4"> 
+<label class="form-label fw-bold">Metric System Unit</label> 
+<select name="unit" id="f-unit" class="form-select"> 
+<option>ml</option><option>L</option><option>g</option><option>kg</option><option>Vials</option> 
+</select> 
+</div> 
+<div class="col-md-6"> 
+<label class="form-label fw-bold">Target Structural Warehouse Node</label> 
+<select name="location" id="f-loc" class="form-select"></select> 
+</div> 
+<div class="col-md-6"> 
+<label class="form-label fw-bold">Shelf / Rack Positioning Index</label> 
+<input name="shelf" id="f-shelf" class="form-control" placeholder="e.g., Shelf B4-Row 2"> 
+</div> 
+<div class="col-md-6"> 
+<label class="form-label fw-bold">Initial Quantised Stock Input*</label> 
+<input name="stock" id="f-stock" type="number" step="any" class="form-control" placeholder="0" required> 
+</div> 
+<div class="col-md-6"> 
+<label class="form-label fw-bold">Critical Level Strategy Mode</label> 
+<select name="critType" id="f-critType" class="form-select" onchange="toggleCritVal('chem')"> 
+<option value="Store">Inherit Warehouse Base Default Metric</option> 
+<option value="Custom">Establish Custom Boundary Constraint</option> 
+</select> 
+</div> 
+<div class="col-md-12 d-none" id="chem-custom-crit-wrapper"> 
+<label class="form-label fw-bold text-danger">Custom Boundary Threshold Level Quantity</label> 
+<input name="critValue" id="f-critValue" type="number" step="any" class="form-control" value="5"> 
+</div> 
+</form> 
+</div> 
+<div class="modal-footer bg-light"> 
+<button class="btn btn-secondary" data-bs-dismiss="modal">Abort Mapping</button> 
+<button class="btn btn-primary px-4" onclick="handleChemSave(false)">Evaluate & Save Node</button> 
+</div> 
+</div> 
+</div> 
+</div> 
+
+<div class="modal fade" id="consModal" tabindex="-1"> 
+<div class="modal-dialog modal-lg"> 
+<div class="modal-content border-0 shadow-lg" style="border-radius:14px;"> 
+<div class="modal-header bg-warning text-dark"> 
+<h5 class="modal-title fw-bold"><i class="fa fa-box me-2"></i>Consumables Data Entry Sheet</h5> 
+</div> 
+<div class="modal-body p-4"> 
+<form id="consForm" class="row g-3"> 
+<input type="hidden" name="id" id="c-id"> 
+<div class="col-md-12"> 
+<label class="form-label fw-bold text-warning">Pre-allocated Unique Asset ID (Read-Only)</label> 
+<input name="generated_id" id="c-generated-id" class="form-control bg-light fw-bold text-warning" readonly> 
+</div> 
+<div class="col-md-12"> 
+<label class="form-label fw-bold">Consumable General Title Description*</label> 
+<input name="name" id="c-name" class="form-control" placeholder="e.g., Borosilicate Glass Pipette" required> 
+</div> 
+<div class="col-md-6"> 
+<label class="form-label fw-bold">Capacity / Packaging Density Value</label> 
+<input name="capacity" id="c-capacity" type="number" step="any" class="form-control" placeholder="e.g., 50"> 
+</div> 
+<div class="col-md-6"> 
+<label class="form-label fw-bold">Unit Choice*</label> 
+<select name="unit" id="c-unit" class="form-select"> 
+<option>mg</option><option>g</option><option>kg</option> 
+<option>mL</option><option>L</option> 
+<option>micro</option><option>microliter</option><option>microgram</option> 
+<option>N/A</option> 
+</select> 
+</div> 
+<div class="col-md-6"> 
+<label class="form-label fw-bold">Current Physical Stock Count*</label> 
+<input name="stock" id="c-stock" type="number" step="any" class="form-control" placeholder="0" required> 
+</div> 
+<div class="col-md-6"> 
+<label class="form-label fw-bold">Storage Package*</label> 
+<select name="package" id="c-package" class="form-select"> 
+<option>PCS</option><option>BOX</option><option>ROLLS</option><option>SITE</option> 
+</select> 
+</div> 
+<div class="col-md-6"> 
+<label class="form-label fw-bold">Assigned Target Storage Warehouse</label> 
+<select name="location" id="c-loc" class="form-select"></select> 
+</div> 
+<div class="col-md-6"> 
+<label class="form-label fw-bold">Shelf / Drawer Storage Matrix Allocation</label> 
+<input name="shelf" id="c-shelf" class="form-control" placeholder="e.g., Cabinet 2-Drawer A"> 
+</div> 
+<div class="col-md-6"> 
+<label class="form-label fw-bold">Critical Level Strategy Mode</label> 
+<select name="critType" id="c-critType" class="form-select" onchange="toggleCritVal('cons')"> 
+<option value="Store">Inherit Warehouse Base Default Metric</option> 
+<option value="Custom">Establish Custom Boundary Constraint</option> 
+</select> 
+</div> 
+<div class="col-md-12 d-none" id="cons-custom-crit-wrapper"> 
+<label class="form-label fw-bold text-danger">Custom Boundary Threshold Level Quantity</label> 
+<input name="critValue" id="c-critValue" type="number" step="any" class="form-control" value="5"> 
+</div> 
+</form> 
+</div> 
+<div class="modal-footer bg-light"> 
+<button class="btn btn-secondary" data-bs-dismiss="modal">Dismiss Sheet</button> 
+<button class="btn btn-warning px-4 text-dark" onclick="handleConsSave(false)">Commit Asset Entry</button> 
+</div> 
+</div> 
+</div> 
+</div> 
+
+<div class="modal fade" id="whDetailsModal" tabindex="-1"> 
+<div class="modal-dialog modal-xl"> 
+<div class="modal-content border-0 shadow-lg" style="border-radius:14px;"> 
+<div class="modal-header bg-dark text-white"> 
+<h5 class="modal-title fw-bold" id="wh-details-title"><i class="fa fa-warehouse text-warning me-2"></i>Warehouse Content Matrix Viewer</h5> 
+<button class="btn-close btn-close-white" data-bs-dismiss="modal"></button> 
+</div> 
+<div class="modal-body p-4"> 
+<div class="local-search-wrapper mb-3"> 
+<i class="fa fa-search"></i> 
+<input type="text" class="form-control border shadow-sm" id="wh-modal-search" placeholder="Search across all asset entities allocated to this facility..." oninput="filterWhModalTable()"> 
+</div> 
+<div class="table-responsive"> 
+<table class="table table-striped table-hover align-middle small"> 
+<thead class="table-dark"> 
+<tr><th>Asset Cluster</th><th>Identifier Code</th><th>Common Name</th><th>Specification Metric</th><th>Current Stock Balance</th><th>Shelf/Rack Location</th><th>Status</th></tr> 
+</thead> 
+<tbody id="wh-modal-tbody"></tbody> 
+</table> 
+</div> 
+</div> 
+</div> 
+</div> 
+</div> 
+
+<script> 
+let gData = { chemicals: [], consumables: [], warehouses: [], logs: [], metrics: {}, owners: [], uniqueOwners: [], whOwnersMap: {} }; 
+let currentActiveTab = 'dashboard'; 
+const queryParams = <?!= JSON.stringify(query) ?>; 
+
+window.onload = () => initSystemPipeline(); 
+
+function initSystemPipeline() { 
+google.script.run.withSuccessHandler(payload => { 
+gData = payload; 
+if(!gData.owners) gData.owners = []; 
+
+if (!gData.uniqueOwners || gData.uniqueOwners.length === 0) {
+    let oSet = new Set();
+    if(gData.warehouses && gData.warehouses.length > 1) {
+        gData.warehouses.slice(1).forEach(w => { if(w[4]) oSet.add(w[4]); });
+    }
+    gData.uniqueOwners = Array.from(oSet);
+    if(gData.uniqueOwners.length === 0) gData.uniqueOwners = ['Chemistry Department'];
+}
+if (!gData.whOwnersMap || Object.keys(gData.whOwnersMap).length === 0) {
+    gData.whOwnersMap = {};
+    if(gData.warehouses && gData.warehouses.length > 1) {
+        gData.warehouses.slice(1).forEach(w => {
+            let o = w[4] || 'Chemistry Department';
+            if(!gData.whOwnersMap[o]) gData.whOwnersMap[o] = [];
+            gData.whOwnersMap[o].push(w[1]);
+        });
+    }
+}
+
+if (queryParams.id) { 
+nav('operations', document.getElementById('link-operations')); 
+executeDirectQrScan(queryParams.id); 
+} else if (queryParams.wh) { 
+nav('warehouses', document.getElementById('link-warehouses')); 
+triggerWhQrDeepDiscovery(queryParams.wh); 
+} else { 
+const activeLink = document.getElementById(`link-${currentActiveTab}`); 
+nav(currentActiveTab, activeLink); 
+} 
+}).getFullData(); 
+} 
+
+function forceSync() { 
+Swal.fire({ title: 'Re-indexing Cloud Datasets...', allowOutsideClick: false, didOpen: () => Swal.showLoading() }); 
+google.script.run.withSuccessHandler(payload => { 
+gData = payload; 
+if(!gData.owners) gData.owners = [];
+
+if (!gData.uniqueOwners || gData.uniqueOwners.length === 0) {
+    let oSet = new Set();
+    if(gData.warehouses && gData.warehouses.length > 1) {
+        gData.warehouses.slice(1).forEach(w => { if(w[4]) oSet.add(w[4]); });
+    }
+    gData.uniqueOwners = Array.from(oSet);
+    if(gData.uniqueOwners.length === 0) gData.uniqueOwners = ['Chemistry Department'];
+}
+if (!gData.whOwnersMap || Object.keys(gData.whOwnersMap).length === 0) {
+    gData.whOwnersMap = {};
+    if(gData.warehouses && gData.warehouses.length > 1) {
+        gData.warehouses.slice(1).forEach(w => {
+            let o = w[4] || 'Chemistry Department';
+            if(!gData.whOwnersMap[o]) gData.whOwnersMap[o] = [];
+            gData.whOwnersMap[o].push(w[1]);
+        });
+    }
+}
+
+Swal.close(); 
+nav(currentActiveTab, document.getElementById(`link-${currentActiveTab}`)); 
+Swal.fire('Matrix Synced', 'Google Sheets memory tables completely synchronized.', 'success'); 
+}).getFullData(); 
+} 
+
+function nav(viewId, anchorElement) { 
+currentActiveTab = viewId; 
+document.querySelectorAll('.nav-link').forEach(link => link.classList.remove('active')); 
+if(anchorElement) anchorElement.classList.add('active'); 
+const displayViewport = document.getElementById('app'); 
+switch(viewId) { 
+case 'dashboard': renderDashboardView(displayViewport); break; 
+case 'chemicals': renderChemicalsView(displayViewport); break; 
+case 'consumables': renderConsumablesView(displayViewport); break; 
+case 'operations': renderOperationsView(displayViewport); break; 
+case 'alerts': renderAlertsView(displayViewport); break; 
+case 'warehouses': renderWarehousesView(displayViewport); break; 
+case 'logs': renderLogsView(displayViewport); break; 
+case 'qr_center': renderQrCenterView(displayViewport); break; 
+} 
+} 
+
+function toggleCritVal(type) { 
+const val = document.getElementById(type === 'chem' ? 'f-critType' : 'c-critType').value; 
+const wrapper = document.getElementById(type === 'chem' ? 'chem-custom-crit-wrapper' : 'cons-custom-crit-wrapper'); 
+val === 'Custom' ? wrapper.classList.remove('d-none') : wrapper.classList.add('d-none'); 
+} 
+
+// ==========================================
+// DYNAMIC FILTERS (OWNERS & WAREHOUSES)
+// ==========================================
+function setupDynamicFilters(prefix, filterCallbackName) {
+    const ownerPool = document.getElementById(`${prefix}-owner-pool`);
+    const whPool = document.getElementById(`${prefix}-wh-pool`);
+    if(!ownerPool || !whPool) return;
+
+    let ownersHtml = '';
+    let uniqueOwners = gData.uniqueOwners || [];
+    uniqueOwners.forEach((o, i) => {
+        let isChecked = 'checked'; 
+        ownersHtml += `
+        <div class="form-check">
+            <input class="form-check-input ${prefix}-owner-chk" type="checkbox" value="${o}" id="chk-${prefix}-owner-${i}" ${isChecked} onchange="updateWhPool('${prefix}', '${filterCallbackName}')">
+            <label class="form-check-label small" for="chk-${prefix}-owner-${i}">${o}</label>
+        </div>`;
+    });
+    ownerPool.innerHTML = ownersHtml;
+    updateWhPool(prefix, filterCallbackName);
+}
+
+function updateWhPool(prefix, filterCallbackName) {
+    const whPool = document.getElementById(`${prefix}-wh-pool`);
+    if(!whPool) return;
+    const selectedOwners = Array.from(document.querySelectorAll(`.${prefix}-owner-chk:checked`)).map(cb => cb.value);
+
+    let whOptions = [];
+    if (gData.whOwnersMap) {
+        selectedOwners.forEach(owner => {
+            if(gData.whOwnersMap[owner]) {
+                gData.whOwnersMap[owner].forEach(wh => {
+                    let whName = (typeof wh === 'object' && wh !== null) ? wh.name : wh;
+                    whOptions.push(whName);
+                });
+            }
+        });
+    }
+    whOptions = [...new Set(whOptions)];
+
+    let whHtml = '';
+    whOptions.forEach((w, i) => {
+        whHtml += `
+        <div class="form-check">
+            <input class="form-check-input ${prefix}-wh-chk" type="checkbox" value="${w}" id="chk-${prefix}-wh-${i}" checked onchange="${filterCallbackName}()">
+            <label class="form-check-label small" for="chk-${prefix}-wh-${i}">${w}</label>
+        </div>`;
+    });
+    
+    if(whOptions.length === 0) {
+        whHtml = `<div class="text-muted small">No warehouses configured for selected owners.</div>`;
+    }
+    
+    whPool.innerHTML = whHtml;
+
+    if(typeof window[filterCallbackName] === 'function') {
+        window[filterCallbackName]();
+    }
+}
+
+// ========================================== 
+// VIEW: DASHBOARD COMMAND OVERVIEW 
+// ========================================== 
+function renderDashboardView(container) { 
+container.innerHTML = ` 
+<div class="animate__animated animate__fadeIn"> 
+<div class="d-flex justify-content-between align-items-center mb-4"> 
+<div> 
+<h3 class="m-0 fw-bold text-dark">SQU Central Command Hub</h3> 
+<small class="text-muted">Real-time telemetry and infrastructure oversight status matrix.</small> 
+</div> 
+<span class="badge bg-dark p-2">Server Sync: ${gData.metrics.serverTimestamp || 'N/A'}</span> 
+</div> 
+<div class="row g-3 mb-4"> 
+<div class="col-md-4"> 
+<div class="stat-card card p-4 border-start border-primary border-5"> 
+<div class="d-flex align-items-center justify-content-between"> 
+<div><h6 class="text-muted fw-bold small uppercase">Chemical Profiles</h6><h2 class="fw-bold m-0 text-dark">${gData.metrics.totalChemicalsCount}</h2></div> 
+<div class="p-3 bg-light rounded-circle text-primary"><i class="fa fa-flask fa-2x"></i></div> 
+</div> 
+</div> 
+</div> 
+<div class="col-md-4"> 
+<div class="stat-card card p-4 border-start border-warning border-5"> 
+<div class="d-flex align-items-center justify-content-between"> 
+<div><h6 class="text-muted fw-bold small uppercase">Consumable Nodes</h6><h2 class="fw-bold m-0 text-dark">${gData.metrics.totalConsumablesCount}</h2></div> 
+<div class="p-3 bg-light rounded-circle text-warning"><i class="fa fa-box-open fa-2x"></i></div> 
+</div> 
+</div> 
+</div> 
+<div class="col-md-4"> 
+<div class="stat-card card p-4 border-start border-success border-5"> 
+<div class="d-flex align-items-center justify-content-between"> 
+<div><h6 class="text-muted fw-bold small uppercase">Active Storehouses</h6><h2 class="fw-bold m-0 text-dark">${gData.metrics.totalWarehousesCount}</h2></div> 
+<div class="p-3 bg-light rounded-circle text-success"><i class="fa fa-warehouse fa-2x"></i></div> 
+</div> 
+</div> 
+</div> 
+</div> 
+
+<div class="card p-4 border-0 shadow-sm mb-4" style="border-radius:12px;"> 
+<h5 class="fw-bold text-dark mb-3"><i class="fa fa-search text-primary me-2"></i>Global Deep Search Identification Engine</h5> 
+<input type="text" class="form-control form-control-lg bg-light border" id="dash-search" placeholder="Type Chemical Name, IUPAC, CAS Registry, ID, Storage Location..." oninput="triggerUniversalSearch(this.value)"> 
+<div id="dash-search-results" class="row g-3 mt-2"></div> 
+</div> 
+</div>`; 
+} 
+
+function triggerUniversalSearch(val) { 
+const box = document.getElementById('dash-search-results'); box.innerHTML = ""; 
+let q = val.toLowerCase().trim(); if(!q) return; 
+
+gData.chemicals.slice(1).forEach(r => { 
+if(r[0].toLowerCase().includes(q) || r[2].toLowerCase().includes(q) || r[4].toLowerCase().includes(q) || r[5].toLowerCase().includes(q) || r[9].toLowerCase().includes(q)) { 
+box.innerHTML += ` 
+<div class="col-md-6 animate__animated animate__fadeIn"> 
+<div class="result-badge-card card border-primary border-top-5"> 
+<div class="d-flex justify-content-between"> 
+<div><span class="badge bg-primary mb-2">Chemical Record</span><h5 class="fw-bold m-0">${r[2]}</h5></div> 
+<img src="${r[1]}" style="width:70px; height:70px; border-radius:5px;"> 
+</div> 
+<div class="row g-2 mt-2 small text-muted"> 
+<div class="col-6"><strong>ID:</strong> ${r[0]}</div><div class="col-6"><strong>Formula:</strong> ${r[5]}</div> 
+<div class="col-6"><strong>Location:</strong> ${r[9]}</div><div class="col-6"><strong>Stock Level:</strong> <span class="badge bg-dark">${r[8]}</span></div> 
+</div> 
+</div> 
+</div>`; 
+} 
+}); 
+
+gData.consumables.slice(1).forEach(r => { 
+if(r[1].toLowerCase().includes(q) || r[2].toLowerCase().includes(q) || r[4].toLowerCase().includes(q)) { 
+box.innerHTML += ` 
+<div class="col-md-6 animate__animated animate__fadeIn"> 
+<div class="result-badge-card card border-warning border-top-5"> 
+<div class="d-flex justify-content-between"> 
+<div><span class="badge bg-warning text-dark mb-2">Consumable Profile</span><h5 class="fw-bold m-0">${r[2]}</h5></div> 
+<img src="${r[0]}" style="width:70px; height:70px; border-radius:5px;"> 
+</div> 
+<div class="row g-2 mt-2 small text-muted"> 
+<div class="col-6"><strong>ID:</strong> ${r[1]}</div><div class="col-6"><strong>Unit Specification:</strong> ${r[3]}</div> 
+<div class="col-6"><strong>Location:</strong> ${r[4]}</div><div class="col-6"><strong>Stock Qty:</strong> <span class="badge bg-dark">${r[5]}</span></div> 
+</div> 
+</div> 
+</div>`; 
+} 
+}); 
+} 
+
+// ========================================== 
+// VIEW: CHEMICALS INVENTORY 
+// ========================================== 
+function renderChemicalsView(container) { 
+container.innerHTML = ` 
+<div class="table-container animate__animated animate__fadeIn"> 
+<div class="d-flex justify-content-between align-items-center mb-3"> 
+<h4 class="fw-bold text-dark m-0">Chemical Reagents Physical Matrix Log</h4> 
+<span class="badge bg-primary">${gData.chemicals.length-1} Records Maintained</span> 
+</div> 
+<div class="row g-3 mb-4 bg-light p-3 rounded border align-items-start"> 
+<div class="col-md-4"> 
+<label class="form-label small fw-bold">Local Data Search</label> 
+<div class="local-search-wrapper mb-0"> 
+<i class="fa fa-search"></i> 
+<input type="text" class="form-control border shadow-sm" id="chem-filter-input" placeholder="Query Matrix by any column..." oninput="filterChemTable()"> 
+</div> 
+</div> 
+<div class="col-md-4"> 
+<label class="form-label small fw-bold text-primary">Filter by Owners</label> 
+<div class="exclusion-zone" style="max-height: 100px; overflow-y: auto;" id="chem-owner-pool"></div> 
+</div> 
+<div class="col-md-4"> 
+<label class="form-label small fw-bold text-primary">Target Warehouses Content</label> 
+<div class="exclusion-zone" style="max-height: 100px; overflow-y: auto;" id="chem-wh-pool"></div> 
+</div> 
+</div> 
+
+<div class="table-responsive"> 
+<table class="table table-striped table-hover align-middle small" id="table-chem-node"> 
+<thead class="table-dark"> 
+<tr> 
+<th>Operations</th><th>QR Trigger</th><th>Asset ID</th><th>Common Name</th> 
+<th>Scientific Name</th><th>CAS No.</th><th>Formula</th><th>State</th> 
+<th>Capacity Specs</th><th>Stock Level</th><th>Warehouse Facility</th> 
+<th>Shelf Allocation</th><th>Crit Threshold</th><th>Status</th> 
+</tr> 
+</thead> 
+<tbody id="chem-table-rows">${buildChemicalRowsHtml(gData.chemicals.slice(1))}</tbody> 
+</table> 
+</div> 
+</div>`; 
+
+setupDynamicFilters('chem', 'filterChemTable');
+} 
+
+function filterChemTable() {
+    let q = document.getElementById('chem-filter-input').value.toLowerCase().trim();
+    let selectedWhs = Array.from(document.querySelectorAll('.chem-wh-chk:checked')).map(cb => cb.value);
+    
+    let rows = document.querySelectorAll('#chem-table-rows tr');
+    rows.forEach(r => {
+        let textMatch = r.innerText.toLowerCase().includes(q);
+        let tdWh = r.querySelectorAll('td')[10]; 
+        let whMatch = (selectedWhs.length === 0) ? true : (tdWh && selectedWhs.includes(tdWh.innerText.trim()));
+        (textMatch && whMatch) ? r.classList.remove('d-none') : r.classList.add('d-none');
+    });
+}
+
+function buildChemicalRowsHtml(records) { 
+return records.map(r => ` 
+<tr class="chem-data-tr"> 
+<td> 
+<div class="btn-group btn-group-sm"> 
+<button class="btn btn-outline-primary" onclick="editChemRow('${r[0]}')" title="Edit Matrix Parameters"><i class="fa fa-edit"></i></button> 
+<button class="btn btn-outline-danger" onclick="triggerNodeExcision('${r[0]}')" title="Purge Record"><i class="fa fa-trash"></i></button> 
+</div> 
+</td> 
+<td><img src="${r[1]}" class="qr-box" onclick="routeToOperationDirectly('${r[0]}')"></td> 
+<td><strong class="text-primary">${r[0]}</strong></td> 
+<td><strong>${r[2]}</strong></td><td>${r[3]}</td><td>${r[4]}</td><td><code class="text-dark fw-bold">${r[5]}</code></td> 
+<td>${r[6]}</td><td>${r[7]}</td> 
+<td><span class="badge bg-dark px-2 py-1">${r[8]}</span></td> 
+<td><span class="badge bg-light text-dark border">${r[9]}</span></td><td>${r[10]}</td><td>${r[11]}</td> 
+<td><span class="badge ${r[12] === 'In Stock' ? 'bg-success' : 'bg-danger'}">${r[12]}</span></td> 
+</tr>`).join(''); 
+} 
+
+// ========================================== 
+// VIEW: CONSUMABLES INVENTORY 
+// ========================================== 
+function renderConsumablesView(container) { 
+container.innerHTML = ` 
+<div class="table-container animate__animated animate__fadeIn"> 
+<div class="d-flex justify-content-between align-items-center mb-3"> 
+<h4 class="fw-bold text-dark m-0">Consumables Supply Log Sheet</h4> 
+<span class="badge bg-warning text-dark">${gData.consumables.length-1} Items Tracked</span> 
+</div> 
+<div class="row g-3 mb-4 bg-light p-3 rounded border align-items-start"> 
+<div class="col-md-4"> 
+<label class="form-label small fw-bold">Local Data Search</label> 
+<div class="local-search-wrapper mb-0"> 
+<i class="fa fa-search"></i> 
+<input type="text" class="form-control border shadow-sm" id="cons-filter-input" placeholder="Query Consumables by any criteria..." oninput="filterConsTable()"> 
+</div> 
+</div> 
+<div class="col-md-4"> 
+<label class="form-label small fw-bold text-warning">Filter by Owners</label> 
+<div class="exclusion-zone" style="max-height: 100px; overflow-y: auto;" id="cons-owner-pool"></div> 
+</div> 
+<div class="col-md-4"> 
+<label class="form-label small fw-bold text-warning">Target Warehouses Content</label> 
+<div class="exclusion-zone" style="max-height: 100px; overflow-y: auto;" id="cons-wh-pool"></div> 
+</div> 
+</div> 
+
+<div class="table-responsive"> 
+<table class="table table-striped table-hover align-middle small" id="table-cons-node"> 
+<thead class="table-dark"> 
+<tr> 
+<th>Operations</th><th>QR Trigger</th><th>Unique ID</th><th>Combined Item Details</th> 
+<th>Capacity Unit</th><th>Current Stock & Package</th><th>Target Warehouse</th> 
+<th>Shelf / Cabinet Location</th><th>Crit Baseline</th><th>Status Check</th> 
+</tr> 
+</thead> 
+<tbody id="cons-table-rows">${buildConsumablesRowsHtml(gData.consumables.slice(1))}</tbody> 
+</table> 
+</div> 
+</div>`; 
+
+setupDynamicFilters('cons', 'filterConsTable');
+} 
+
+function filterConsTable() {
+    let q = document.getElementById('cons-filter-input').value.toLowerCase().trim();
+    let selectedWhs = Array.from(document.querySelectorAll('.cons-wh-chk:checked')).map(cb => cb.value);
+    
+    let rows = document.querySelectorAll('#cons-table-rows tr');
+    rows.forEach(r => {
+        let textMatch = r.innerText.toLowerCase().includes(q);
+        let tdWh = r.querySelectorAll('td')[6]; 
+        let whMatch = (selectedWhs.length === 0) ? true : (tdWh && selectedWhs.includes(tdWh.innerText.trim()));
+        (textMatch && whMatch) ? r.classList.remove('d-none') : r.classList.add('d-none');
+    });
+}
+
+function buildConsumablesRowsHtml(records) { 
+return records.map(r => ` 
+<tr class="cons-data-tr"> 
+<td> 
+<div class="btn-group btn-group-sm"> 
+<button class="btn btn-outline-primary" onclick="editConsRow('${r[1]}')"><i class="fa fa-edit"></i></button> 
+<button class="btn btn-outline-danger" onclick="triggerNodeExcision('${r[1]}')"><i class="fa fa-trash"></i></button> 
+</div> 
+</td> 
+<td><img src="${r[0]}" class="qr-box" onclick="routeToOperationDirectly('${r[1]}')"></td> 
+<td><strong class="text-warning">${r[1]}</strong></td> 
+<td><strong>${r[2]}</strong></td><td>${r[3]}</td> 
+<td><span class="badge bg-dark px-2 py-1">${r[5]}</span></td> 
+<td><span class="badge bg-light text-dark border">${r[4]}</span></td> 
+<td>${r[6]}</td><td>${r[7]}</td> 
+<td><span class="badge ${r[8] === 'In Stock' ? 'bg-success' : 'bg-danger'}">${r[8]}</span></td> 
+</tr>`).join(''); 
+} 
+
+// ========================================== 
+// VIEW: OPERATION GATEWAY 
+// ========================================== 
+function renderOperationsView(container) { 
+container.innerHTML = ` 
+<div class="card p-4 border-0 shadow-sm animate__animated animate__fadeIn" style="max-width: 650px; margin: 40px auto; border-radius:16px;"> 
+<h4 class="fw-bold text-dark mb-3 text-center"><i class="fa fa-exchange-alt text-primary me-2"></i>Automated Ledger Gate</h4> 
+<p class="text-center text-muted small">Scan a barcode/QR item node or inject an asset sequence string below.</p> 
+<hr> 
+<div class="mb-4"> 
+<label class="form-label fw-bold">Scan / Ingest Unique Identification Token</label> 
+<div class="input-group"> 
+<span class="input-group-text bg-light"><i class="fa fa-qrcode"></i></span> 
+<input type="text" id="op-search-token" class="form-control form-control-lg" placeholder="SQU-CHEM-XXXX or SQU-CONS-XXXX"> 
+<button class="btn btn-dark px-4" onclick="executeDirectQrScan(document.getElementById('op-search-token').value)">Query State</button> 
+</div> 
+</div> 
+<div id="op-response-panel" class="d-none mt-3"></div> 
+</div>`; 
+} 
+
+function routeToOperationDirectly(assetId) { 
+nav('operations', document.getElementById('link-operations')); 
+setTimeout(() => { 
+document.getElementById('op-search-token').value = assetId; 
+executeDirectQrScan(assetId); 
+}, 150); 
+} 
+
+function executeDirectQrScan(id) { 
+const outputPanel = document.getElementById('op-response-panel'); 
+let searchId = id.toUpperCase().trim(); if(!searchId) return; 
+
+let isChem = searchId.includes("CHEM"); 
+let match = null; 
+
+if(isChem) match = gData.chemicals.slice(1).find(x => x[0] === searchId); 
+else match = gData.consumables.slice(1).find(x => x[1] === searchId); 
+
+if(!match) { 
+outputPanel.classList.remove('d-none'); 
+outputPanel.innerHTML = `<div class="alert alert-danger fw-bold"><i class="fa fa-ban me-2"></i>Token Error: Node sequence completely unregistered.</div>`; 
+return; 
+} 
+
+outputPanel.classList.remove('d-none'); 
+let realId = isChem ? match[0] : match[1]; 
+let name = match[2]; 
+let currentStock = isChem ? match[8] : match[5]; 
+let facility = isChem ? match[9] : match[4]; 
+
+outputPanel.innerHTML = ` 
+<div class="p-3 bg-light rounded border mb-3 small animate__animated animate__fadeIn"> 
+<div class="row"> 
+<div class="col-8"> 
+<h6><strong>Matched:</strong> ${name}</h6> 
+<p class="m-0 text-muted">Tracking Token Sequence: <b>${realId}</b></p> 
+<p class="m-0 text-muted">Current Inventory Balance Location: <b>${facility}</b></p> 
+</div> 
+<div class="col-4 text-end"> 
+<span class="small d-block text-muted">Current Quantity</span> 
+<h3 class="fw-bold text-dark m-0">${currentStock}</h3> 
+</div> 
+</div> 
+</div> 
+<div class="mb-4"> 
+<label class="form-label fw-bold">Delta Operational Quantity Change</label> 
+<input type="number" step="any" id="op-delta" class="form-control form-control-lg" value="1" min="0.001"> 
+</div> 
+<div class="row g-3"> 
+<div class="col-6"> 
+<button class="btn btn-danger btn-lg w-100 py-3" onclick="commitLedgerTx('${realId}', 'Withdraw')"><i class="fa fa-minus-circle me-2"></i>De-stock / Issue</button> 
+</div> 
+<div class="col-6"> 
+<button class="btn btn-success btn-lg w-100 py-3" onclick="commitLedgerTx('${realId}', 'Deposit')"><i class="fa fa-plus-circle me-2"></i>Re-stock / Supply</button> 
+</div> 
+</div>`; 
+} 
+
+function commitLedgerTx(id, direction) { 
+const delta = document.getElementById('op-delta').value; 
+if(!delta || Number(delta) <= 0) return Swal.fire('Validation Error', 'Quantity delta constraint must be > 0', 'error'); 
+
+Swal.fire({ title: 'Committing Structural State Ledger...', allowOutsideClick: false, didOpen: () => Swal.showLoading() }); 
+google.script.run.withSuccessHandler(res => { 
+Swal.close(); 
+if(res.status === 'success') { 
+Swal.fire('State Synchronized', `Successfully committed transaction to global ledger.`, 'success'); 
+initSystemPipeline(); 
+} else { 
+Swal.fire('Operation Blocked', res.message, 'error'); 
+} 
+}).performOperation(id, delta, direction, "System Administrator"); 
+} 
+
+// ========================================== 
+// VIEW: ALERTS CENTER 
+// ========================================== 
+function renderAlertsView(container) { 
+container.innerHTML = ` 
+<div class="table-container animate__animated animate__fadeIn"> 
+<div class="d-flex justify-content-between align-items-center mb-3"> 
+<h4 class="fw-bold text-danger m-0"><i class="fa fa-exclamation-triangle me-2"></i>Critical Boundary Alerts Center</h4> 
+<span class="badge bg-danger">Low Stock Protocol Active</span> 
+</div> 
+<div class="row g-3 mb-4 bg-light p-3 rounded border align-items-start"> 
+<div class="col-md-4"> 
+<label class="form-label small fw-bold">Table Scope View Type</label> 
+<select id="alerts-type-scope" class="form-select border shadow-sm" onchange="filterAlertsEngine()"> 
+<option value="BOTH">Display Both Inventory Datasets</option> 
+<option value="CHEM">Isolate Chemical Reagents Only</option> 
+<option value="CONS">Isolate Consumable Materials Only</option> 
+</select> 
+</div> 
+<div class="col-md-4"> 
+<label class="form-label small fw-bold text-danger">Filter by Owners</label> 
+<div class="exclusion-zone" style="max-height: 100px; overflow-y: auto;" id="alerts-owner-pool"></div> 
+</div> 
+<div class="col-md-4"> 
+<label class="form-label small fw-bold text-danger">Target Warehouses Content</label> 
+<div class="exclusion-zone" style="max-height: 100px; overflow-y: auto;" id="alerts-wh-pool"></div> 
+</div> 
+</div> 
+
+<div id="wrapper-alert-chem" class="mb-5"> 
+<h5 class="fw-bold text-primary mb-3"><i class="fa fa-flask me-2"></i>Chemical Depletions Boundary Logs</h5> 
+<div class="table-responsive"> 
+<table class="table table-sm table-hover align-middle small" id="alert-chem-table-node"> 
+<thead class="table-dark"> 
+<tr><th>ID</th><th>Chemical Name</th><th>Formula</th><th>Warehouse Location</th><th>Shelf / Row</th><th>Stock Level</th><th>Current Status</th></tr> 
+</thead> 
+<tbody id="alert-chem-tbody"></tbody> 
+</table> 
+</div> 
+</div> 
+
+<div id="wrapper-alert-cons"> 
+<h5 class="fw-bold text-dark mb-3"><i class="fa fa-box me-2"></i>Consumables Shortage Incident Log</h5> 
+<div class="table-responsive"> 
+<table class="table table-sm table-hover align-middle small" id="alert-cons-table-node"> 
+<thead class="table-dark"> 
+<tr><th>ID</th><th>Consumable Item</th><th>Unit Spec</th><th>Warehouse Location</th><th>Shelf / Row</th><th>Stock Qty</th><th>Current Status</th></tr> 
+</thead> 
+<tbody id="alert-cons-tbody"></tbody> 
+</table> 
+</div> 
+</div> 
+</div>`; 
+
+setupDynamicFilters('alerts', 'filterAlertsEngine');
+} 
+
+function filterAlertsEngine() { 
+const scope = document.getElementById('alerts-type-scope').value; 
+let selectedWhs = Array.from(document.querySelectorAll('.alerts-wh-chk:checked')).map(cb => cb.value);
+
+const chemWrapper = document.getElementById('wrapper-alert-chem'); 
+const consWrapper = document.getElementById('wrapper-alert-cons'); 
+const chemTbody = document.getElementById('alert-chem-tbody'); 
+const consTbody = document.getElementById('alert-cons-tbody'); 
+
+chemTbody.innerHTML = ""; consTbody.innerHTML = ""; 
+
+scope === 'CONS' ? chemWrapper.classList.add('d-none') : chemWrapper.classList.remove('d-none'); 
+scope === 'CHEM' ? consWrapper.classList.add('d-none') : consWrapper.classList.remove('d-none'); 
+
+gData.chemicals.slice(1).forEach(r => { 
+if(r[12] !== "In Stock" && (selectedWhs.length === 0 || selectedWhs.includes(r[9]))) { 
+chemTbody.innerHTML += ` 
+<tr class="table-warning alert-chem-tr"> 
+<td><strong>${r[0]}</strong></td><td><b>${r[2]}</b></td><td><code>${r[5]}</code></td> 
+<td>${r[9]}</td><td>${r[10]}</td><td><span class="badge bg-dark">${r[8]}</span></td> 
+<td><span class="badge bg-danger">${r[12]}</span></td> 
+</tr>`; 
+} 
+}); 
+if(!chemTbody.innerHTML) chemTbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted">No chemical stock alert violations detected inside active scope.</td></tr>`; 
+
+gData.consumables.slice(1).forEach(r => { 
+if(r[8] !== "In Stock" && (selectedWhs.length === 0 || selectedWhs.includes(r[4]))) { 
+consTbody.innerHTML += ` 
+<tr class="table-danger alert-cons-tr"> 
+<td><strong>${r[1]}</strong></td><td><b>${r[2]}</b></td><td>${r[3]}</td> 
+<td>${r[4]}</td><td>${r[6]}</td><td><span class="badge bg-dark">${r[5]}</span></td>
+<td><span class="badge bg-danger">${r[8]}</span></td> 
+</tr>`; 
+} 
+}); 
+if(!consTbody.innerHTML) consTbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted">No consumable supply alerts active inside current spatial parameters.</td></tr>`; 
+} 
+
+// ========================================== 
+// VIEW: WAREHOUSES MATRIX 
+// ========================================== 
+function renderWarehousesView(container) { 
+let grids = gData.warehouses.slice(1).map((w, index) => { 
+let allocationCount = gData.metrics.countsByLocation[w[1]] || 0; 
+let ownerName = w[4] || 'Unassigned';
+return ` 
+<div class="col-md-4 mb-4" id="wh-card-wrapper-${index}"> 
+<div class="card stat-card shadow-sm border-0 h-100 bg-white"> 
+<div class="card-body p-4 text-center"> 
+<div class="d-flex justify-content-between align-items-center mb-3"> 
+<span class="badge bg-dark text-white fw-bold">${w[0]}</span> 
+<div class="btn-group btn-group-sm"> 
+<button class="btn btn-outline-warning" onclick="editWarehouseNode('${w[0]}')" title="Edit Node"><i class="fa fa-edit"></i></button> 
+<button class="btn btn-outline-danger" onclick="triggerNodeExcision('${w[0]}')" title="Delete Node"><i class="fa fa-trash"></i></button> 
+<button class="btn btn-outline-success" onclick="downloadSingleWarehouseCard(${index}, '${w[0]}')" title="Download Card"><i class="fa fa-download"></i></button> 
+</div> 
+</div> 
+<h5 class="fw-bold text-dark mb-1">${w[1]}</h5> 
+<div class="mb-2"><span class="badge bg-secondary text-light"><i class="fa fa-user-tie me-1"></i>Owner: ${ownerName}</span></div>
+<p class="text-muted small">Config Base Critical Line: <b>${w[2]} units</b></p> 
+<hr> 
+<div class="my-3"><img src="${w[3]}" crossorigin="anonymous" style="width:110px; height:110px; border-radius:8px; cursor:pointer;" onclick="triggerWhQrDeepDiscovery('${w[0]}')" title="Click QR to deep inspect contents"></div> 
+<div class="p-2 bg-light rounded text-primary fw-bold small"><i class="fa fa-link me-2"></i>Footprint Map: ${allocationCount} Active Rows</div> 
+</div> 
+</div> 
+</div>`; 
+}).join(''); 
+
+container.innerHTML = ` 
+<div class="animate__animated animate__fadeIn"> 
+<h4 class="fw-bold text-dark mb-4">SQU Spatial Warehouse Cluster Network</h4> 
+<div class="row">${grids}</div> 
+</div>`; 
+} 
+
+function downloadSingleWarehouseCard(index, whId) { 
+html2canvas(document.getElementById(`wh-card-wrapper-${index}`), { backgroundColor: '#ffffff', scale: 2, useCORS: true, allowTaint: true }).then(canvas => { 
+const link = document.createElement('a'); 
+link.href = canvas.toDataURL("image/png"); 
+link.download = `SQU_WAREHOUSE_CARD_[${whId}].png`; 
+link.click(); 
+}); 
+} 
+
+let activeWhContentData = []; 
+function triggerWhQrDeepDiscovery(whTokenOrName) { 
+const matchedWh = gData.warehouses.slice(1).find(w => w[0] === whTokenOrName || w[1].toLowerCase() === whTokenOrName.toLowerCase()); 
+if(!matchedWh) return; 
+
+const titleBox = document.getElementById('wh-details-title'); 
+titleBox.innerHTML = `<i class="fa fa-warehouse text-warning me-2"></i>Content Registry Explorer: ${matchedWh[1]}`; 
+
+activeWhContentData = []; 
+gData.chemicals.slice(1).forEach(r => { 
+if(r[9] === matchedWh[1]) { 
+activeWhContentData.push({ type: 'Chemical', id: r[0], name: r[2], specs: r[7], stock: r[8], shelf: r[10], status: r[12] }); 
+} 
+}); 
+gData.consumables.slice(1).forEach(r => { 
+if(r[4] === matchedWh[1]) { 
+activeWhContentData.push({ type: 'Consumable', id: r[1], name: r[2], specs: r[3], stock: r[5], shelf: r[6], status: r[8] }); 
+} 
+}); 
+
+renderWhModalTableBody(activeWhContentData); 
+document.getElementById('wh-modal-search').value = ""; 
+new bootstrap.Modal(document.getElementById('whDetailsModal')).show(); 
+} 
+
+function renderWhModalTableBody(items) { 
+const tbody = document.getElementById('wh-modal-tbody'); 
+if(items.length === 0) { 
+tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted">No items currently stored inside this facility node.</td></tr>`; 
+return; 
+} 
+tbody.innerHTML = items.map(i => ` 
+<tr> 
+<td><span class="badge ${i.type === 'Chemical' ? 'bg-primary' : 'bg-warning text-dark'}">${i.type}</span></td> 
+<td><code>${i.id}</code></td><td><strong>${i.name}</strong></td><td>${i.specs}</td> 
+<td><b class="text-dark">${i.stock}</b></td><td>${i.shelf}</td> 
+<td><span class="badge ${i.status === 'In Stock' ? 'bg-success' : 'bg-danger'}">${i.status}</span></td> 
+</tr>`).join(''); 
+} 
+
+function filterWhModalTable() { 
+let q = document.getElementById('wh-modal-search').value.toLowerCase().trim(); 
+let filtered = activeWhContentData.filter(i => i.id.toLowerCase().includes(q) || i.name.toLowerCase().includes(q) || i.shelf.toLowerCase().includes(q)); 
+renderWhModalTableBody(filtered); 
+} 
+
+// ========================================== 
+// VIEW: TRANSACTION LEDGER HISTORY 
+// ========================================== 
+function renderLogsView(container) { 
+container.innerHTML = ` 
+<div class="table-container animate__animated animate__fadeIn"> 
+<h4 class="fw-bold text-dark mb-3">Cryptographic Store Transaction History Ledger</h4> 
+<div class="row g-3 mb-4 bg-light p-3 rounded border align-items-start"> 
+<div class="col-md-6"> 
+<label class="form-label small fw-bold">Filter by Operation Owners</label> 
+<div class="exclusion-zone" style="max-height: 100px; overflow-y: auto;" id="logs-owner-pool"></div> 
+</div> 
+<div class="col-md-6"> 
+<label class="form-label small fw-bold">Filter by Target Warehouses</label> 
+<div class="exclusion-zone" style="max-height: 100px; overflow-y: auto;" id="logs-wh-pool"></div> 
+</div> 
+</div> 
+
+<div class="table-responsive"> 
+<table class="table table-striped table-hover align-middle small" id="logs-table-node"> 
+<thead class="table-dark"> 
+<tr><th>Timestamp Reference</th><th>Operation Type</th><th>Asset Master Token</th><th>Item Description Meta</th><th>Warehouse Site</th><th>Delta Volume</th><th>Old Stock</th><th>New Balanced Stock</th><th>Authorized Operator</th></tr> 
+</thead> 
+<tbody id="logs-tbody-rows"></tbody> 
+</table> 
+</div> 
+</div>`; 
+
+setupDynamicFilters('logs', 'filterLogsEngine');
+} 
+
+function filterLogsEngine() { 
+let selectedWhs = Array.from(document.querySelectorAll('.logs-wh-chk:checked')).map(cb => cb.value);
+
+const tbody = document.getElementById('logs-tbody-rows'); tbody.innerHTML = ""; 
+
+gData.logs.slice(1).forEach(r => { 
+if(selectedWhs.length === 0 || selectedWhs.includes(r[4])) { 
+let isWithdrawal = r[1] === 'Withdraw'; 
+let operationBadge = isWithdrawal ? 'bg-danger' : 'bg-success'; 
+tbody.innerHTML += ` 
+<tr class="log-data-tr"> 
+<td>${r[0]}</td><td><span class="badge ${operationBadge}">${r[1]}</span></td> 
+<td><code>${r[2]}</code></td><td><strong>${r[3]}</strong></td> 
+<td><span class="badge bg-light text-dark border">${r[4]}</span></td><td><b>${r[5]}</b></td> 
+<td>${r[6]}</td><td><b class="text-dark">${r[7]}</b></td><td><i class="fa fa-user me-1 text-muted"></i>${r[8]}</td> 
+</tr>`; 
+} 
+}); 
+if(!tbody.innerHTML) tbody.innerHTML = `<tr><td colspan="9" class="text-center text-muted">No historical transactions pass active masking parameters.</td></tr>`; 
+} 
+
+// ========================================== 
+// VIEW: QR CODE CENTER BADGE STORAGE 
+// ========================================== 
+function renderQrCenterView(container) { 
+let cardsArray = []; 
+gData.chemicals.slice(1).forEach(r => cardsArray.push({ id: r[0], name: r[2], qr: r[1], info: `Formula: ${r[5]} | Loc: ${r[9]}`, cluster: 'Chemical' })); 
+gData.consumables.slice(1).forEach(r => cardsArray.push({ id: r[1], name: r[2], qr: r[0], info: `Specification: ${r[3]} | Loc: ${r[4]}`, cluster: 'Consumable' })); 
+
+container.innerHTML = ` 
+<div class="animate__animated animate__fadeIn"> 
+<div class="mb-3"> 
+<h4 class="fw-bold text-dark m-0">Cryptographic Identification Token Bank</h4> 
+<p class="text-muted small">Download specialized high-resolution asset profiles for physical shelf labeling.</p> 
+</div> 
+<input type="text" class="form-control mb-4 p-3 shadow-sm border" id="search-qr-cards" placeholder="Filter profiles by token descriptors instantly..." oninput="filterQrCardsGrid(this.value)"> 
+<div class="row g-3" id="qr-cards-grid-target"> 
+${cardsArray.map((card, idx) => ` 
+<div class="col-md-3 qr-card-render-wrapper" data-filter-tag="${card.name.toLowerCase()} ${card.id.toLowerCase()}"> 
+<div class="qr-center-card" id="qr-capture-node-${idx}"> 
+<span class="qr-badge-type ${card.cluster === 'Chemical' ? 'bg-primary text-white' : 'bg-warning text-dark'}">${card.cluster}</span> 
+<img src="${card.qr}" crossorigin="anonymous"> 
+<h6 class="fw-bold text-dark m-0 text-truncate" title="${card.name}">${card.name}</h6> 
+<small class="text-muted fw-bold d-block mb-2">${card.id}</small> 
+<div class="bg-light p-2 text-start border rounded text-dark" style="font-size:0.7rem; min-height:42px; line-height:1.3;">${card.info}</div> 
+<button class="btn btn-sm btn-dark w-100 mt-2" onclick="downloadCaptureCanvas(${idx}, '${card.id}')"><i class="fa fa-download me-1"></i>Export PNG</button> 
+</div> 
+</div>`).join('')} 
+</div> 
+</div>`; 
+} 
+
+function filterQrCardsGrid(query) { 
+let q = query.toLowerCase().trim(); 
+document.querySelectorAll('.qr-card-render-wrapper').forEach(el => { 
+el.dataset.filterTag.includes(q) ? el.classList.remove('d-none') : el.classList.add('d-none'); 
+}); 
+} 
+
+function downloadCaptureCanvas(index, idString) { 
+html2canvas(document.getElementById(`qr-capture-node-${index}`), { useCORS: true, scale: 2.5 }).then(canvas => { 
+const anchor = document.createElement('a'); 
+anchor.download = `SQU_ASSET_PROFILE_[${idString}].png`; 
+anchor.href = canvas.toDataURL(); 
+anchor.click(); 
+}); 
+} 
+
+// ========================================== 
+// SCREEN/FILTER DATA EXCEL EXTRACTION HUB 
+// ========================================== 
+function exportFilteredOrActiveTable() { 
+let workbook = XLSX.utils.book_new(); 
+if (currentActiveTab === 'chemicals') { 
+let rowsData = [["Asset ID", "Common Name", "Scientific Name", "CAS No.", "Formula", "State", "Capacity Specs", "Stock Level", "Warehouse", "Shelf", "Crit Threshold", "Status"]]; 
+document.querySelectorAll("#chem-table-rows tr:not(.d-none)").forEach(tr => { 
+let tds = tr.querySelectorAll("td"); 
+if(tds.length > 0) { 
+rowsData.push([tds[2].innerText, tds[3].innerText, tds[4].innerText, tds[5].innerText, tds[6].innerText, tds[7].innerText, tds[8].innerText, tds[9].innerText, tds[10].innerText, tds[11].innerText, tds[12].innerText, tds[13].innerText]); 
+} 
+}); 
+XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(rowsData), "Filtered Chemicals"); 
+XLSX.writeFile(workbook, `SQU_FILTERED_CHEMICALS.xlsx`); 
+} else if (currentActiveTab === 'consumables') { 
+let rowsData = [["Unique ID", "Combined Item Details", "Capacity Unit", "Current Stock & Package", "Target Warehouse", "Shelf / Cabinet", "Crit Baseline", "Status"]]; 
+document.querySelectorAll("#cons-table-rows tr:not(.d-none)").forEach(tr => { 
+let tds = tr.querySelectorAll("td"); 
+if(tds.length > 0) { 
+rowsData.push([tds[2].innerText, tds[3].innerText, tds[4].innerText, tds[5].innerText, tds[6].innerText, tds[7].innerText, tds[8].innerText, tds[9].innerText]); 
+} 
+}); 
+XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(rowsData), "Filtered Consumables"); 
+XLSX.writeFile(workbook, `SQU_FILTERED_CONSUMABLES.xlsx`); 
+} else if (currentActiveTab === 'alerts') { 
+let chemRows = [["ID", "Chemical Name", "Formula", "Warehouse Location", "Shelf / Row", "Stock Level", "Status"]]; 
+document.querySelectorAll("#alert-chem-tbody tr:not(.d-none)").forEach(tr => { 
+let tds = tr.querySelectorAll("td"); 
+if(tds.length > 1) chemRows.push([tds[0].innerText, tds[1].innerText, tds[2].innerText, tds[3].innerText, tds[4].innerText, tds[5].innerText, tds[6].innerText]); 
+}); 
+let consRows = [["ID", "Consumable Item", "Unit Spec", "Warehouse Location", "Shelf / Row", "Stock Qty", "Status"]]; 
+document.querySelectorAll("#alert-cons-tbody tr:not(.d-none)").forEach(tr => { 
+let tds = tr.querySelectorAll("td"); 
+if(tds.length > 1) consRows.push([tds[0].innerText, tds[1].innerText, tds[2].innerText, tds[3].innerText, tds[4].innerText, tds[5].innerText, tds[6].innerText]); 
+}); 
+XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(chemRows), "Chemical Alerts View"); 
+XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(consRows), "Consumable Alerts View"); 
+XLSX.writeFile(workbook, `SQU_ACTIVE_STOCK_ALERTS.xlsx`); 
+} else if (currentActiveTab === 'logs') { 
+let logRows = [["Timestamp Reference", "Operation Type", "Asset Master Token", "Item Description Meta", "Warehouse Site", "Delta Volume", "Old Stock", "New Balanced Stock", "Operator"]]; 
+document.querySelectorAll("#logs-tbody-rows tr:not(.d-none)").forEach(tr => { 
+let tds = tr.querySelectorAll("td"); 
+if(tds.length > 1) logRows.push([tds[0].innerText, tds[1].innerText, tds[2].innerText, tds[3].innerText, tds[4].innerText, tds[5].innerText, tds[6].innerText, tds[7].innerText, tds[8].innerText]); 
+}); 
+XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(logRows), "Filtered Activity Logs"); 
+XLSX.writeFile(workbook, `SQU_FILTERED_ACTIVITY_LOGS.xlsx`); 
+} else { 
+XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(gData.chemicals), "Chemicals Master"); 
+XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(gData.consumables), "Consumables Master"); 
+XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(gData.warehouses), "Warehouses Map"); 
+XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(gData.logs), "Complete System Ledger"); 
+XLSX.writeFile(workbook, `SQU_MASTER_DATASET_OVERVIEW.xlsx`); 
+} 
+} 
+
+// ========================================== 
+// MODALS & INPUT OPERATIONS CONTROLLERS 
+// ========================================== 
+function openChemModal() { 
+document.getElementById('chemForm').reset(); 
+document.getElementById('f-id').value = ""; 
+let nextId = "SQU-CHEM-" + (gData.chemicals.length + 1000); 
+document.getElementById('f-generated-id').value = nextId; 
+document.getElementById('f-loc').innerHTML = gData.warehouses.slice(1).map(w => `<option value="${w[1]}">${w[1]}</option>`).join(''); 
+toggleCritVal('chem'); 
+new bootstrap.Modal(document.getElementById('chemModal')).show(); 
+} 
+
+function editChemRow(id) { 
+const row = gData.chemicals.find(x => x[0] === id); if(!row) return; 
+openChemModal(); 
+document.getElementById('f-id').value = row[0]; 
+document.getElementById('f-generated-id').value = row[0]; 
+document.getElementById('f-name').value = row[2]; 
+document.getElementById('f-scientific').value = row[3]; 
+document.getElementById('f-cas').value = row[4]; 
+document.getElementById('f-formula').value = row[5]; 
+document.getElementById('f-state').value = row[6]; 
+let capacityData = row[7].split(" "); 
+document.getElementById('f-capacity').value = capacityData[0] || ""; 
+document.getElementById('f-unit').value = capacityData[1] || "ml"; 
+document.getElementById('f-stock').value = row[8]; 
+document.getElementById('f-loc').value = row[9]; 
+document.getElementById('f-shelf').value = row[10]; 
+} 
+
+function handleChemSave(forceSave) { 
+const form = document.getElementById('chemForm'); if(!form.checkValidity()) return form.reportValidity(); 
+const payload = Object.fromEntries(new FormData(form).entries()); 
+Swal.fire({ title: 'Running Integrity Constraint Audits...', allowOutsideClick: false, didOpen: () => Swal.showLoading() }); 
+google.script.run.withSuccessHandler(res => { 
+Swal.close(); 
+if(res.status === "duplicate_found") { 
+Swal.fire({ 
+title: 'Duplicate Identity Detected inside target facility room!', 
+html: `<div class="text-start bg-light p-3 border rounded small">An asset profile matching these identifiers already shares this location map.<br><br><b>ID:</b> ${res.details.id}<br><b>Name:</b> ${res.details.name}<br><b>Warehouse Room:</b> ${res.details.location}</div>`, 
+icon: 'warning', showCancelButton: true, confirmButtonText: 'Bypass & Force Save', cancelButtonText: 'Abort Request' 
+}).then(choice => { if (choice.isConfirmed) handleChemSave(true); }); 
+} else if (res.status === "success") { 
+bootstrap.Modal.getInstance(document.getElementById('chemModal')).hide(); 
+initSystemPipeline(); 
+Swal.fire('Committed', 'Reagent profile successfully registered.', 'success'); 
+} 
+}).saveOrUpdateChemical(payload, !!payload.id, forceSave); 
+} 
+
+function openConsModal() { 
+document.getElementById('consForm').reset(); 
+document.getElementById('c-id').value = ""; 
+let nextId = "SQU-CONS-" + (gData.consumables.length + 5000); 
+document.getElementById('c-generated-id').value = nextId; 
+document.getElementById('c-loc').innerHTML = gData.warehouses.slice(1).map(w => `<option value="${w[1]}">${w[1]}</option>`).join(''); 
+toggleCritVal('cons'); 
+new bootstrap.Modal(document.getElementById('consModal')).show(); 
+} 
+
+function editConsRow(id) { 
+const row = gData.consumables.find(x => x[1] === id); if(!row) return; 
+openConsModal(); 
+document.getElementById('c-id').value = row[1]; 
+document.getElementById('c-generated-id').value = row[1]; 
+document.getElementById('c-name').value = row[2]; 
+let capacityData = row[3].split(" "); 
+document.getElementById('c-capacity').value = capacityData[0] || ""; 
+document.getElementById('c-unit').value = capacityData[1] || "N/A"; 
+let stockDataStr = row[5].toString(); 
+let pureNum = parseFloat(stockDataStr) || "0"; 
+let purePkg = stockDataStr.replace(/[0-9.\-]/g, '').trim(); 
+document.getElementById('c-stock').value = pureNum; 
+document.getElementById('c-package').value = purePkg || "PCS"; 
+document.getElementById('c-loc').value = row[4]; 
+document.getElementById('c-shelf').value = row[6]; 
+} 
+
+function handleConsSave(forceSave) { 
+const form = document.getElementById('consForm'); if(!form.checkValidity()) return form.reportValidity(); 
+const payload = Object.fromEntries(new FormData(form).entries()); 
+Swal.fire({ title: 'Running Integrity Constraint Audits...', allowOutsideClick: false, didOpen: () => Swal.showLoading() }); 
+google.script.run.withSuccessHandler(res => { 
+Swal.close(); 
+if(res.status === "duplicate_found") { 
+Swal.fire({ 
+title: 'Duplicate Supply Item Profile matched in this Warehouse!', 
+html: `<div class="text-start bg-light p-3 border rounded small">An identical item structure has been matched inside this destination node.<br><br><b>ID:</b> ${res.details.id}<br><b>Name:</b> ${res.details.name}<br><b>Warehouse:</b> ${res.details.location}</div>`, 
+icon: 'warning', showCancelButton: true, confirmButtonText: 'Bypass & Force Save', cancelButtonText: 'Abort Request' 
+}).then(choice => { if (choice.isConfirmed) handleConsSave(true); }); 
+} else if (res.status === "success") { 
+bootstrap.Modal.getInstance(document.getElementById('consModal')).hide(); 
+initSystemPipeline(); 
+Swal.fire('Committed', 'Consumable profile successfully registered.', 'success'); 
+} 
+}).saveOrUpdateConsumable(payload, !!payload.id, forceSave); 
+} 
+
+function openWhModal() { 
+document.getElementById('whForm').reset(); 
+document.getElementById('wh-f-id').value = ""; 
+document.getElementById('wh-f-id-disp').value = "WH-" + (gData.warehouses.length + 100); 
+
+const ownerSelect = document.getElementById('wh-f-owner');
+ownerSelect.innerHTML = (gData.owners || []).map(o => `<option value="${o}">${o}</option>`).join('');
+if(gData.owners && gData.owners.length > 0) ownerSelect.selectedIndex = 0;
+
+new bootstrap.Modal(document.getElementById('whModal')).show(); 
+} 
+
+function editWarehouseNode(id) { 
+const node = gData.warehouses.find(x => x[0] === id); if(!node) return; 
+document.getElementById('wh-f-id').value = node[0]; 
+document.getElementById('wh-f-id-disp').value = node[0]; 
+document.getElementById('wh-f-name').value = node[1]; 
+document.getElementById('wh-f-crit').value = node[2]; 
+
+const ownerSelect = document.getElementById('wh-f-owner');
+ownerSelect.innerHTML = (gData.owners || []).map(o => `<option value="${o}">${o}</option>`).join('');
+ownerSelect.value = node[4] || (gData.owners && gData.owners.length > 0 ? gData.owners[0] : '');
+
+new bootstrap.Modal(document.getElementById('whModal')).show(); 
+} 
+
+function handleWhSave() { 
+const id = document.getElementById('wh-f-id').value || document.getElementById('wh-f-id-disp').value; 
+const name = document.getElementById('wh-f-name').value; 
+const crit = document.getElementById('wh-f-crit').value; 
+const owner = document.getElementById('wh-f-owner').value;
+
+if(!name) return Swal.fire('Input Required', 'Warehouse Title is mandatory.', 'error'); 
+if(!owner) return Swal.fire('Input Required', 'Warehouse Owner is mandatory.', 'error'); 
+
+Swal.fire({ title: 'Configuring Node Space...', allowOutsideClick: false }); 
+google.script.run.withSuccessHandler(() => { 
+bootstrap.Modal.getInstance(document.getElementById('whModal')).hide(); 
+initSystemPipeline(); 
+Swal.fire('Configured', 'Warehouse cluster network map rewritten successfully.', 'success'); 
+}).saveOrUpdateWarehouse({ id: id, name: name, crit: crit, owner: owner }, !!document.getElementById('wh-f-id').value); 
+} 
+
+function triggerNodeExcision(id) { 
+Swal.fire({ 
+title: 'Destructive Action Warning!', 
+text: `Are you absolutely certain you want to erase node sequence profile [ ${id} ] from active ledger tables?`, 
+icon: 'warning', showCancelButton: true, confirmButtonColor: '#d33', confirmButtonText: 'Yes, Purge Completely' 
+}).then(res => { 
+if(res.isConfirmed) { 
+google.script.run.withSuccessHandler(() => { initSystemPipeline(); Swal.fire('Purged', 'Record wiped.', 'success'); }).deleteItem(id); 
+} 
+}); 
+} 
+
+function takeScreenshot() { 
+html2canvas(document.getElementById('app'), { backgroundColor: '#f4f7f9' }).then(canvas => { 
+const link = document.createElement('a'); 
+link.href = canvas.toDataURL(); 
+link.download = `SQU_SYSTEM_SNAPSHOT_[${Date.now()}].png`; 
+link.click(); 
+}); 
+} 
+</script> 
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script> 
+</body> 
+</html>
